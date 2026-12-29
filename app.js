@@ -433,7 +433,10 @@
     }
   }
 
-  replayBtn.addEventListener("click", () => loadLevel(currentLevel));
+  replayBtn.addEventListener("click", () => {
+    celebrationParticles.length = 0;
+    loadLevel(currentLevel === 5 && levelCompleted ? 1 : currentLevel);
+  });
   nextLevelBtn.addEventListener("click", () => loadLevel(currentLevel + 1));
 
   pressureDownBtn.addEventListener("click", () => {
@@ -462,6 +465,7 @@
 
   const ripples = [];
   const acousticPulses = [];
+  const celebrationParticles = [];
   let crushingZones = [
     { x: 0.2, width: 0.14, speed: 0.045, dir: 1 },
   ];
@@ -1528,10 +1532,27 @@
               nextLevelBtn.textContent = "Enter Final Trench";
               nextLevelBtn.hidden = false;
             } else {
-              completeTitleEl.textContent = "Nautilus Carillon Complete";
+              completeTitleEl.textContent = "Victory — Nautilus Carillon Mastered!";
               completeTextEl.textContent =
-                "You harmonized all five tuned bells and unlocked the Massive Ancient Acoustic Gate!";
+                "You rang the complete five-bell harmonic chord, unlocked the massive underwater gate, and conquered the abyssal trench!";
+              replayBtn.textContent = "Play Again";
               nextLevelBtn.hidden = true;
+
+              // Grand finale chord & celebration burst
+              bells.forEach((b, idx) => {
+                setTimeout(() => playBellSound(b.freq), idx * 90);
+              });
+              for (let i = 0; i < 90; i++) {
+                celebrationParticles.push({
+                  x: width * 0.5 + (Math.random() - 0.5) * 80,
+                  y: height * 0.6 + (Math.random() - 0.5) * 40,
+                  vx: (Math.random() - 0.5) * 260,
+                  vy: -80 - Math.random() * 220,
+                  r: 2.5 + Math.random() * 4,
+                  hue: [190, 205, 155, 258, 295][i % 5],
+                  life: 1,
+                });
+              }
             }
             levelCompleteEl.hidden = false;
           }
@@ -1550,6 +1571,28 @@
         ctx.arc(nx, ny, nodeR, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
+    }
+  }
+
+  function drawCelebration(dt) {
+    for (let i = celebrationParticles.length - 1; i >= 0; i--) {
+      const p = celebrationParticles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 45 * dt;
+      p.life -= dt * 0.35;
+      if (p.life <= 0) {
+        celebrationParticles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.fillStyle = `hsla(${p.hue}, 100%, 76%, ${p.life})`;
+      ctx.shadowColor = `hsla(${p.hue}, 100%, 65%, ${p.life})`;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -1666,6 +1709,7 @@
     drawRipples(dt);
     drawCrushingGradients(t);
     drawSoundIndicators(dt);
+    drawCelebration(dt);
     drawPlayer(t);
     drawParticles(dt);
 
