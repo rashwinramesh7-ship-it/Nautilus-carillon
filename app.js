@@ -140,6 +140,17 @@
     player.vx = 0;
     player.vy = 0;
 
+    if (level <= 3) {
+      crushingZones = [{ x: 0.2, width: 0.13, speed: 0.045 + (level - 1) * 0.015, dir: 1 }];
+    } else if (level === 4) {
+      crushingZones = [{ x: 0.18, width: 0.14, speed: 0.095, dir: 1 }];
+    } else {
+      crushingZones = [
+        { x: 0.18, width: 0.13, speed: 0.115, dir: 1 },
+        { x: 0.82, width: 0.13, speed: 0.14, dir: -1 },
+      ];
+    }
+
     if (level === 1) {
       baseTemp = 2.4;
       chamberSubtitleEl.textContent = "Chamber 1 • Two Tuned Bells";
@@ -449,7 +460,7 @@
 
   const ripples = [];
   const acousticPulses = [];
-  const crushingZones = [
+  let crushingZones = [
     { x: 0.2, width: 0.14, speed: 0.045, dir: 1 },
   ];
 
