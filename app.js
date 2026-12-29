@@ -162,6 +162,7 @@
   };
 
   const keys = new Set();
+  let selectedBellIndex = 0;
 
   const ripples = [];
 
@@ -229,47 +230,47 @@
     pointer.x = e.clientX / width;
     pointer.y = e.clientY / height;
     pointer.active = true;
+
+    const px = e.clientX;
+    const py = e.clientY;
+    bells.forEach((bell, idx) => {
+      const dist = Math.hypot(px - bell.x * width, py - bell.y * height);
+      if (dist <= bell.size * 1.9) {
+        selectedBellIndex = idx;
+      }
+    });
   });
 
   canvas.addEventListener("pointerdown", (e) => {
     const px = e.clientX;
     const py = e.clientY;
-    for (const bell of bells) {
+    for (let i = 0; i < bells.length; i++) {
+      const bell = bells[i];
       const bx = bell.x * width;
       const by = bell.y * height;
       const dist = Math.hypot(px - bx, py - by);
       if (dist <= bell.size * 1.9) {
+        selectedBellIndex = i;
         triggerBell(bell);
         break;
       }
     }
   });
 
-  function ringNearestBell() {
-    const px = player.x * width;
-    const py = player.y * height;
-    let nearest = null;
-    let bestDist = Infinity;
-    for (const bell of bells) {
-      const d = Math.hypot(px - bell.x * width, py - bell.y * height);
-      if (d < bestDist) {
-        bestDist = d;
-        nearest = bell;
-      }
-    }
-    if (nearest && bestDist < Math.min(width, height) * 0.22) {
-      triggerBell(nearest);
-    }
-  }
-
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) {
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "tab"].includes(k)) {
       e.preventDefault();
     }
     keys.add(k);
-    if (k === " " || k === "e") {
-      ringNearestBell();
+    if (k === "1") {
+      selectedBellIndex = 0;
+    } else if (k === "2") {
+      selectedBellIndex = 1;
+    } else if (k === "tab") {
+      selectedBellIndex = (selectedBellIndex + 1) % bells.length;
+    } else if (k === " " || k === "enter" || k === "e") {
+      triggerBell(bells[selectedBellIndex]);
     }
   });
 
@@ -402,11 +403,21 @@
       }
 
       ctx.restore();
+
+      // Bell number & note label
+      ctx.save();
+      ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
+      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.restore();
     }
   }
 
   function drawBells(t, dt) {
-    for (const bell of bells) {
+    for (let idx = 0; idx < bells.length; idx++) {
+      const bell = bells[idx];
+      const isSelected = idx === selectedBellIndex;
       // Gentle underwater current + spring physics
       const ambient = Math.sin(t * 1.1 + bell.phase) * 0.035;
       bell.swingVel += (-bell.swing * 8.5 - bell.swingVel * 2.2) * dt;
@@ -417,6 +428,19 @@
       const by = bell.y * height;
       const s = bell.size;
       const angle = bell.swing + ambient;
+
+      // Selection ring for the active bell
+      if (isSelected) {
+        const pulse = 1 + Math.sin(t * 4) * 0.05;
+        ctx.save();
+        ctx.strokeStyle = `hsla(${bell.hue}, 100%, 78%, 0.72)`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(bx, by, s * 1.85 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Soft bioluminescent halo
       const haloR = s * (2.6 + bell.ringGlow * 1.8);
@@ -472,6 +496,14 @@
       ctx.fill();
 
       ctx.restore();
+
+      // Bell number & note label
+      ctx.save();
+      ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
+      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.restore();
     }
   }
 
@@ -490,6 +522,14 @@
       ctx.beginPath();
       ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+
+      // Bell number & note label
+      ctx.save();
+      ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
+      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
       ctx.restore();
     }
   }
@@ -556,6 +596,14 @@
         ctx.fill();
       }
       ctx.restore();
+
+      // Bell number & note label
+      ctx.save();
+      ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
+      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.restore();
     }
   }
 
@@ -592,6 +640,14 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      ctx.restore();
+
+      // Bell number & note label
+      ctx.save();
+      ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
+      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
       ctx.restore();
     }
   }
