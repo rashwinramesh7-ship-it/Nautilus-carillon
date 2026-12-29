@@ -8,6 +8,8 @@
   const step0El = document.getElementById("step0");
   const step1El = document.getElementById("step1");
   const gateBadgeEl = document.getElementById("gateBadge");
+  const levelCompleteEl = document.getElementById("levelComplete");
+  const replayBtn = document.getElementById("replayBtn");
 
   let width = 0;
   let height = 0;
@@ -176,6 +178,22 @@
   let sequenceProgress = 0;
   let gateActivated = false;
   let gateActivationAnim = 0;
+  let levelCompleted = false;
+
+  function resetLevel() {
+    sequenceProgress = 0;
+    gateActivated = false;
+    gateActivationAnim = 0;
+    levelCompleted = false;
+    player.x = 0.5;
+    player.y = 0.66;
+    player.vx = 0;
+    player.vy = 0;
+    levelCompleteEl.hidden = true;
+    updateGateUI();
+  }
+
+  replayBtn.addEventListener("click", resetLevel);
 
   function updateGateUI() {
     step0El.classList.toggle("matched", sequenceProgress >= 1 || gateActivated);
@@ -1027,6 +1045,23 @@
       ctx.beginPath();
       ctx.arc(gx, gy - gh * 0.45, gw * 0.75, 0, Math.PI * 2);
       ctx.fill();
+
+      if (!levelCompleted) {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(195, 245, 255, 0.9)";
+        ctx.fillText("Swim into exit gate", gx, gy - gh - 12);
+
+        const distToGate = Math.hypot(
+          player.x * width - gx,
+          player.y * height - (gy - gh * 0.45)
+        );
+        if (distToGate < Math.min(48, gw * 0.55)) {
+          levelCompleted = true;
+          levelCompleteEl.hidden = false;
+        }
+      }
     }
 
     // Two sequence node sockets on the gate
