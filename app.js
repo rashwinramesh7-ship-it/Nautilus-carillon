@@ -192,6 +192,17 @@
           anim: 0,
           label: "Gate B (E4→G4)",
         },
+        {
+          x: 0.5,
+          y: 0.76,
+          isMainGate: true,
+          sequence: [],
+          phases: [],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Main Acoustic Gate",
+        },
       ];
     } else {
       baseTemp = 1.8;
@@ -253,12 +264,18 @@
       gateBadgeEl.textContent = g.activated ? "Activated" : "Sealed";
       gateBadgeEl.classList.toggle("active", g.activated);
     } else if (currentLevel === 2) {
+      const subGates = gates.filter((g) => !g.isMainGate);
+      const subOpen = subGates.filter((g) => g.activated).length;
+      const mainGate = gates.find((g) => g.isMainGate);
+      if (mainGate && subOpen === subGates.length) {
+        mainGate.activated = true;
+      }
       step0El.textContent = "Gate A: 1→2 (Exp)";
       step1El.textContent = "Gate B: 2→3 (Con)";
       step0El.classList.toggle("matched", gates[0].activated);
       step1El.classList.toggle("matched", gates[1].activated);
-      gateBadgeEl.textContent = `${activeCount}/2 Open`;
-      gateBadgeEl.classList.toggle("active", activeCount === gates.length);
+      gateBadgeEl.textContent = mainGate && mainGate.activated ? "Main Gate Open" : `${subOpen}/2 Sub-Gates`;
+      gateBadgeEl.classList.toggle("active", Boolean(mainGate && mainGate.activated));
     } else {
       const g = gates[0];
       const litCount = g.chordLit.filter(Boolean).length;
@@ -1158,12 +1175,12 @@
         ctx.arc(gx, gy - gh * 0.45, gw * 0.75, 0, Math.PI * 2);
         ctx.fill();
 
-        if (!levelCompleted && allOpen) {
+        if (!levelCompleted && allOpen && (!gates.some((gt) => gt.isMainGate) || g.isMainGate)) {
           ctx.globalCompositeOperation = "source-over";
           ctx.font = "600 11px Segoe UI, system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = "rgba(195, 245, 255, 0.9)";
-          ctx.fillText("Swim into gate", gx, gy - gh - 10);
+          ctx.fillText("Swim into exit gate", gx, gy - gh - 10);
 
           const distToGate = Math.hypot(
             player.x * width - gx,
