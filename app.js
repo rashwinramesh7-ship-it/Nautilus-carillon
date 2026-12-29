@@ -122,6 +122,8 @@
   let bells = [];
   let gates = [];
   let baseTemp = 2.4;
+  let thermalWave = 0; // -1 (contraction) to +1 (expansion)
+  let isExpanding = true;
 
   function loadLevel(level) {
     currentLevel = level;
@@ -489,9 +491,10 @@
         const startX = bx - totalW * 0.5;
         const baseY = by + s * 2.35;
         for (let b = 0; b < barCount; b++) {
-          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
-          const barH = 14 * bell.ringGlow * wave;
-          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          const speed = isExpanding ? 12 : 8;
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * speed + b * 0.9 + idx));
+          const barH = (14 + thermalWave * 3) * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue + (isExpanding ? -8 : 12)}, 95%, 74%, ${bell.ringGlow * 0.9})`;
           ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
         }
       }
@@ -547,13 +550,15 @@
         ctx.restore();
       }
 
-      // Soft bioluminescent halo
-      const haloR = s * (2.6 + bell.ringGlow * 1.8);
+      // Soft bioluminescent halo responding to ambient temperature
+      const thermalScale = 1 + thermalWave * 0.22;
+      const haloR = s * (2.6 + bell.ringGlow * 1.8) * thermalScale;
       const halo = ctx.createRadialGradient(bx, by, s * 0.2, bx, by, haloR);
-      const intensity = 0.28 + bell.ringGlow * 0.42;
-      halo.addColorStop(0, `hsla(${bell.hue}, 95%, 72%, ${intensity})`);
-      halo.addColorStop(0.55, `hsla(${bell.hue}, 90%, 55%, ${intensity * 0.35})`);
-      halo.addColorStop(1, `hsla(${bell.hue}, 90%, 40%, 0)`);
+      const intensity = (0.28 + bell.ringGlow * 0.42) * (1 + thermalWave * 0.18);
+      const shiftedHue = bell.hue + (isExpanding ? -8 : 12);
+      halo.addColorStop(0, `hsla(${shiftedHue}, 95%, 72%, ${intensity})`);
+      halo.addColorStop(0.55, `hsla(${shiftedHue}, 90%, 55%, ${intensity * 0.35})`);
+      halo.addColorStop(1, `hsla(${shiftedHue}, 90%, 40%, 0)`);
 
       ctx.save();
       ctx.globalCompositeOperation = "screen";
@@ -618,9 +623,10 @@
         const startX = bx - totalW * 0.5;
         const baseY = by + s * 2.35;
         for (let b = 0; b < barCount; b++) {
-          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
-          const barH = 14 * bell.ringGlow * wave;
-          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          const speed = isExpanding ? 12 : 8;
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * speed + b * 0.9 + idx));
+          const barH = (14 + thermalWave * 3) * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue + (isExpanding ? -8 : 12)}, 95%, 74%, ${bell.ringGlow * 0.9})`;
           ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
         }
       }
@@ -681,9 +687,10 @@
         const startX = bx - totalW * 0.5;
         const baseY = by + s * 2.35;
         for (let b = 0; b < barCount; b++) {
-          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
-          const barH = 14 * bell.ringGlow * wave;
-          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          const speed = isExpanding ? 12 : 8;
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * speed + b * 0.9 + idx));
+          const barH = (14 + thermalWave * 3) * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue + (isExpanding ? -8 : 12)}, 95%, 74%, ${bell.ringGlow * 0.9})`;
           ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
         }
       }
@@ -790,9 +797,10 @@
         const startX = bx - totalW * 0.5;
         const baseY = by + s * 2.35;
         for (let b = 0; b < barCount; b++) {
-          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
-          const barH = 14 * bell.ringGlow * wave;
-          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          const speed = isExpanding ? 12 : 8;
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * speed + b * 0.9 + idx));
+          const barH = (14 + thermalWave * 3) * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue + (isExpanding ? -8 : 12)}, 95%, 74%, ${bell.ringGlow * 0.9})`;
           ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
         }
       }
@@ -871,9 +879,10 @@
         const startX = bx - totalW * 0.5;
         const baseY = by + s * 2.35;
         for (let b = 0; b < barCount; b++) {
-          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
-          const barH = 14 * bell.ringGlow * wave;
-          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          const speed = isExpanding ? 12 : 8;
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * speed + b * 0.9 + idx));
+          const barH = (14 + thermalWave * 3) * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue + (isExpanding ? -8 : 12)}, 95%, 74%, ${bell.ringGlow * 0.9})`;
           ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
         }
       }
@@ -1087,10 +1096,11 @@
         const nx = gx + (i === 0 ? -16 : 16);
         const ny = gy - gh + 18;
         const lit = g.activated || g.progress > i;
-        const hue = bells[g.sequence[i]].hue;
+        const hue = bells[g.sequence[i]].hue + (isExpanding ? -8 : 12);
+        const nodeR = lit ? 4.5 + Math.sin(t * 4) * 0.8 + thermalWave * 0.6 : 4.5;
         ctx.fillStyle = lit ? `hsla(${hue}, 100%, 74%, 0.95)` : "rgba(40, 75, 110, 0.6)";
         ctx.beginPath();
-        ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+        ctx.arc(nx, ny, nodeR, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -1100,13 +1110,19 @@
   function updateTemperatureGauge(t) {
     // Gradual 24-second ambient cycle between Expansion (warmer) and Contraction (cooler)
     const cycleAngle = t * ((Math.PI * 2) / 24);
-    const wave = Math.sin(cycleAngle);
-    const isExpanding = Math.cos(cycleAngle) >= 0;
+    thermalWave = Math.sin(cycleAngle);
+    isExpanding = Math.cos(cycleAngle) >= 0;
 
-    const temp = baseTemp + wave * 0.9;
+    const temp = baseTemp + thermalWave * 0.9;
     tempValueEl.textContent = `${temp.toFixed(1)} °C`;
     const pct = Math.max(10, Math.min(95, (temp / 4.5) * 100));
     tempBarFillEl.style.width = `${pct}%`;
+    tempBarFillEl.style.background = isExpanding
+      ? "linear-gradient(90deg, #38b6ff, #80f0ff)"
+      : "linear-gradient(90deg, #4c6fff, #7cb8ff)";
+    tempBarFillEl.style.boxShadow = isExpanding
+      ? "0 0 10px rgba(95, 225, 255, 0.75)"
+      : "0 0 8px rgba(105, 140, 255, 0.6)";
 
     tempPhaseEl.textContent = isExpanding ? "Expansion" : "Contraction";
     tempPhaseEl.classList.toggle("contraction", !isExpanding);
