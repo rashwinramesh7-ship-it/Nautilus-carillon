@@ -524,6 +524,7 @@
         if (bellIdx === expectedBell) {
           if (currentPhase === expectedPhase) {
             g.progress += 1;
+            g.timer = 8.0; // 8-second timing window for next step
             if (g.progress >= g.sequence.length) {
               g.activated = true;
             }
@@ -1371,6 +1372,14 @@
     const allOpen = gates.every((g) => g.activated);
 
     for (const g of gates) {
+      if (!g.activated && g.progress > 0 && g.timer !== undefined) {
+        g.timer -= dt;
+        if (g.timer <= 0) {
+          g.progress = 0;
+          g.timer = 0;
+          updateGateUI();
+        }
+      }
       if (g.activated) {
         g.anim = Math.min(1, g.anim + dt * 1.4);
       }
