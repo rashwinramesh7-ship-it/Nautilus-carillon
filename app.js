@@ -232,6 +232,82 @@
           label: "Harmonic Gate",
         },
       ];
+    } else if (currentLevel === 3) {
+      baseTemp = 1.8;
+      chamberSubtitleEl.textContent = "Chamber 3 • Harmonic Chord Puzzle";
+      structures = [
+        { x: 0.22, y: 0.79, w: 0.18, h: 0.4, archCount: 1, tint: "#112844" },
+        { x: 0.5, y: 0.76, w: 0.2, h: 0.44, archCount: 1, tint: "#143052" },
+        { x: 0.78, y: 0.79, w: 0.18, h: 0.4, archCount: 1, tint: "#0f243d" },
+      ];
+      bells = [
+        { label: "C4", freqLabel: "262 Hz", x: 0.22, y: 0.49, size: 26, freq: 261.63, hue: 190, swing: 0, swingVel: 0, ringGlow: 0, phase: 0.3 },
+        { label: "E4", freqLabel: "330 Hz", x: 0.5, y: 0.44, size: 27, freq: 329.63, hue: 155, swing: 0, swingVel: 0, ringGlow: 0, phase: 1.4 },
+        { label: "G4", freqLabel: "392 Hz", x: 0.78, y: 0.49, size: 26, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 2.5 },
+      ];
+      gates = [
+        {
+          x: 0.5,
+          y: 0.78,
+          isChord: true,
+          requiredPhase: "expansion",
+          chordLit: [false, false, false],
+          sequence: [0, 1, 2],
+          phases: ["expansion", "expansion", "expansion"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Harmonic Gate",
+        },
+      ];
+    } else {
+      baseTemp = 0.8;
+      chamberSubtitleEl.textContent = "Chamber 4 • Four Tuned Bells";
+      structures = [
+        { x: 0.16, y: 0.79, w: 0.15, h: 0.38, archCount: 1, tint: "#112844" },
+        { x: 0.38, y: 0.77, w: 0.16, h: 0.43, archCount: 1, tint: "#143052" },
+        { x: 0.62, y: 0.77, w: 0.16, h: 0.43, archCount: 1, tint: "#143052" },
+        { x: 0.84, y: 0.79, w: 0.15, h: 0.38, archCount: 1, tint: "#0f243d" },
+      ];
+      bells = [
+        { label: "C4", freqLabel: "262 Hz", x: 0.16, y: 0.49, size: 24, freq: 261.63, hue: 190, swing: 0, swingVel: 0, ringGlow: 0, phase: 0.2 },
+        { label: "E4", freqLabel: "330 Hz", x: 0.38, y: 0.44, size: 25, freq: 329.63, hue: 155, swing: 0, swingVel: 0, ringGlow: 0, phase: 1.1 },
+        { label: "G4", freqLabel: "392 Hz", x: 0.62, y: 0.44, size: 25, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 2.0 },
+        { label: "B4", freqLabel: "494 Hz", x: 0.84, y: 0.49, size: 24, freq: 493.88, hue: 295, swing: 0, swingVel: 0, ringGlow: 0, phase: 2.9 },
+      ];
+      gates = [
+        {
+          x: 0.27,
+          y: 0.78,
+          sequence: [0, 1],
+          phases: ["expansion", "expansion"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Gate A (1→2)",
+        },
+        {
+          x: 0.73,
+          y: 0.78,
+          sequence: [2, 3],
+          phases: ["contraction", "contraction"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Gate B (3→4)",
+        },
+        {
+          x: 0.5,
+          y: 0.76,
+          isMainGate: true,
+          sequence: [],
+          phases: [],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Main Abyssal Gate",
+        },
+      ];
     }
     updateGateUI();
   }
@@ -276,7 +352,7 @@
       step1El.classList.toggle("matched", gates[1].activated);
       gateBadgeEl.textContent = mainGate && mainGate.activated ? "Main Gate Open" : `${subOpen}/2 Sub-Gates`;
       gateBadgeEl.classList.toggle("active", Boolean(mainGate && mainGate.activated));
-    } else {
+    } else if (currentLevel === 3) {
       const g = gates[0];
       const litCount = g.chordLit.filter(Boolean).length;
       step0El.textContent = "Chord: C4+E4+G4";
@@ -285,6 +361,19 @@
       step1El.classList.toggle("matched", isExpanding || g.activated);
       gateBadgeEl.textContent = g.activated ? "Harmonized" : `${litCount}/3 Resonating`;
       gateBadgeEl.classList.toggle("active", g.activated);
+    } else {
+      const subGates = gates.filter((g) => !g.isMainGate);
+      const subOpen = subGates.filter((g) => g.activated).length;
+      const mainGate = gates.find((g) => g.isMainGate);
+      if (mainGate && subOpen === subGates.length) {
+        mainGate.activated = true;
+      }
+      step0El.textContent = "Gate A: 1→2 (Exp)";
+      step1El.textContent = "Gate B: 3→4 (Con)";
+      step0El.classList.toggle("matched", gates[0].activated);
+      step1El.classList.toggle("matched", gates[1].activated);
+      gateBadgeEl.textContent = mainGate && mainGate.activated ? "Main Gate Open" : `${subOpen}/2 Sub-Gates`;
+      gateBadgeEl.classList.toggle("active", Boolean(mainGate && mainGate.activated));
     }
   }
 
@@ -451,6 +540,8 @@
       selectedBellIndex = 1;
     } else if (k === "3" && bells.length >= 3) {
       selectedBellIndex = 2;
+    } else if (k === "4" && bells.length >= 4) {
+      selectedBellIndex = 3;
     } else if (k === "tab") {
       selectedBellIndex = (selectedBellIndex + 1) % bells.length;
     } else if (k === " " || k === "enter" || k === "e") {
@@ -1200,10 +1291,16 @@
                 "You unlocked both acoustic gates with the three-bell carillon.";
               nextLevelBtn.textContent = "Enter Chamber 3";
               nextLevelBtn.hidden = false;
-            } else {
+            } else if (currentLevel === 3) {
               completeTitleEl.textContent = "Harmonic Chord Complete";
               completeTextEl.textContent =
                 "You coordinated all three bells into a C Major chord during Expansion!";
+              nextLevelBtn.textContent = "Enter Chamber 4";
+              nextLevelBtn.hidden = false;
+            } else {
+              completeTitleEl.textContent = "Abyssal Sanctuary Complete";
+              completeTextEl.textContent =
+                "You mastered all four tuned bells and unlocked the deepest abyssal gate.";
               nextLevelBtn.hidden = true;
             }
             levelCompleteEl.hidden = false;
@@ -1248,6 +1345,67 @@
     tempPhaseEl.classList.toggle("contraction", !isExpanding);
   }
 
+  function drawBallastAndPlatforms(t) {
+    if (currentLevel !== 4) return;
+
+    // Connected ballast tanks on left & right, driven by thermalWave
+    const leftX = width * 0.07;
+    const rightX = width * 0.93;
+    const tankW = 28;
+    const tankH = 110;
+    const baseTankY = height * 0.56;
+
+    const leftOffset = thermalWave * 22;
+    const rightOffset = -thermalWave * 22;
+
+    ctx.save();
+    // Connecting pressure conduit along the floor
+    ctx.strokeStyle = "rgba(85, 195, 245, 0.35)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(leftX, baseTankY + tankH * 0.5 + leftOffset);
+    ctx.lineTo(leftX, height * 0.85);
+    ctx.lineTo(rightX, height * 0.85);
+    ctx.lineTo(rightX, baseTankY + tankH * 0.5 + rightOffset);
+    ctx.stroke();
+
+    // Draw both ballast tanks
+    [
+      { x: leftX, y: baseTankY + leftOffset, fill: 0.5 + thermalWave * 0.35 },
+      { x: rightX, y: baseTankY + rightOffset, fill: 0.5 - thermalWave * 0.35 },
+    ].forEach((tank) => {
+      ctx.fillStyle = "rgba(12, 34, 62, 0.85)";
+      ctx.strokeStyle = "rgba(110, 210, 255, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(tank.x - tankW * 0.5, tank.y - tankH * 0.5, tankW, tankH);
+      ctx.strokeRect(tank.x - tankW * 0.5, tank.y - tankH * 0.5, tankW, tankH);
+
+      const fillH = tankH * Math.max(0.15, Math.min(0.9, tank.fill));
+      ctx.fillStyle = "rgba(65, 200, 255, 0.45)";
+      ctx.fillRect(
+        tank.x - tankW * 0.5 + 2,
+        tank.y + tankH * 0.5 - fillH,
+        tankW - 4,
+        fillH - 2
+      );
+    });
+
+    // Two moving platforms driven by the ballast cycle
+    const platforms = [
+      { x: width * 0.3, y: height * 0.65 - thermalWave * 36, w: 96, h: 12 },
+      { x: width * 0.7, y: height * 0.65 + thermalWave * 36, w: 96, h: 12 },
+    ];
+
+    for (const plat of platforms) {
+      ctx.fillStyle = "#16385c";
+      ctx.strokeStyle = "rgba(120, 225, 255, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(plat.x - plat.w * 0.5, plat.y, plat.w, plat.h);
+      ctx.strokeRect(plat.x - plat.w * 0.5, plat.y, plat.w, plat.h);
+    }
+    ctx.restore();
+  }
+
   // --- Main Loop ---
   loadLevel(1);
   let lastTime = performance.now();
@@ -1262,6 +1420,7 @@
     drawBackground(t);
     drawPointerLight();
     drawCarillonStructures();
+    drawBallastAndPlatforms(t);
     drawAcousticGate(t, dt);
     drawRocksAndFloor();
     drawPlants(t);
