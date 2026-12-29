@@ -127,11 +127,12 @@
   const bells = [
     {
       label: "C4",
+      freqLabel: "262 Hz",
       x: 0.31,
       y: 0.49,
       size: 28,
       freq: 261.63, // C4
-      hue: 194,
+      hue: 190, // Cyan-blue
       swing: 0,
       swingVel: 0,
       ringGlow: 0,
@@ -139,17 +140,20 @@
     },
     {
       label: "G4",
+      freqLabel: "392 Hz",
       x: 0.69,
       y: 0.49,
       size: 28,
       freq: 392.0, // G4
-      hue: 186,
+      hue: 258, // Violet-blue
       swing: 0,
       swingVel: 0,
       ringGlow: 0,
       phase: 1.9,
     },
   ];
+
+  const soundIndicators = [];
 
   // Player state inside the underwater chamber
   const player = {
@@ -215,6 +219,13 @@
       maxR: bell.size * 6.5,
       alpha: 0.75,
       hue: bell.hue,
+    });
+    soundIndicators.push({
+      x: bell.x * width,
+      y: bell.y * height - bell.size * 2.2,
+      text: `♪ ${bell.label} · ${bell.freqLabel}`,
+      hue: bell.hue,
+      life: 1,
     });
     playBellSound(bell.freq);
   }
@@ -408,8 +419,44 @@
       ctx.save();
       ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
-      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.fillStyle = isSelected ? `hsla(${bell.hue}, 100%, 86%, 0.95)` : `hsla(${bell.hue}, 80%, 76%, 0.72)`;
+      ctx.fillText(`${idx + 1} · ${bell.label} (${bell.freqLabel})`, bx, by + s * 1.9);
+
+      // Animated sound-level bars when bell is resonating
+      if (bell.ringGlow > 0.02) {
+        const barCount = 5;
+        const barW = 3;
+        const gap = 3;
+        const totalW = barCount * barW + (barCount - 1) * gap;
+        const startX = bx - totalW * 0.5;
+        const baseY = by + s * 2.35;
+        for (let b = 0; b < barCount; b++) {
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
+          const barH = 14 * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawSoundIndicators(dt) {
+    for (let i = soundIndicators.length - 1; i >= 0; i--) {
+      const si = soundIndicators[i];
+      si.y -= dt * 26;
+      si.life -= dt * 0.55;
+      if (si.life <= 0) {
+        soundIndicators.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.font = "600 13px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = `hsla(${si.hue}, 100%, 82%, ${si.life})`;
+      ctx.shadowColor = `hsla(${si.hue}, 100%, 65%, ${si.life * 0.8})`;
+      ctx.shadowBlur = 10;
+      ctx.fillText(si.text, si.x, si.y);
       ctx.restore();
     }
   }
@@ -501,8 +548,44 @@
       ctx.save();
       ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
-      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.fillStyle = isSelected ? `hsla(${bell.hue}, 100%, 86%, 0.95)` : `hsla(${bell.hue}, 80%, 76%, 0.72)`;
+      ctx.fillText(`${idx + 1} · ${bell.label} (${bell.freqLabel})`, bx, by + s * 1.9);
+
+      // Animated sound-level bars when bell is resonating
+      if (bell.ringGlow > 0.02) {
+        const barCount = 5;
+        const barW = 3;
+        const gap = 3;
+        const totalW = barCount * barW + (barCount - 1) * gap;
+        const startX = bx - totalW * 0.5;
+        const baseY = by + s * 2.35;
+        for (let b = 0; b < barCount; b++) {
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
+          const barH = 14 * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawSoundIndicators(dt) {
+    for (let i = soundIndicators.length - 1; i >= 0; i--) {
+      const si = soundIndicators[i];
+      si.y -= dt * 26;
+      si.life -= dt * 0.55;
+      if (si.life <= 0) {
+        soundIndicators.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.font = "600 13px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = `hsla(${si.hue}, 100%, 82%, ${si.life})`;
+      ctx.shadowColor = `hsla(${si.hue}, 100%, 65%, ${si.life * 0.8})`;
+      ctx.shadowBlur = 10;
+      ctx.fillText(si.text, si.x, si.y);
       ctx.restore();
     }
   }
@@ -528,8 +611,44 @@
       ctx.save();
       ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
-      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.fillStyle = isSelected ? `hsla(${bell.hue}, 100%, 86%, 0.95)` : `hsla(${bell.hue}, 80%, 76%, 0.72)`;
+      ctx.fillText(`${idx + 1} · ${bell.label} (${bell.freqLabel})`, bx, by + s * 1.9);
+
+      // Animated sound-level bars when bell is resonating
+      if (bell.ringGlow > 0.02) {
+        const barCount = 5;
+        const barW = 3;
+        const gap = 3;
+        const totalW = barCount * barW + (barCount - 1) * gap;
+        const startX = bx - totalW * 0.5;
+        const baseY = by + s * 2.35;
+        for (let b = 0; b < barCount; b++) {
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
+          const barH = 14 * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawSoundIndicators(dt) {
+    for (let i = soundIndicators.length - 1; i >= 0; i--) {
+      const si = soundIndicators[i];
+      si.y -= dt * 26;
+      si.life -= dt * 0.55;
+      if (si.life <= 0) {
+        soundIndicators.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.font = "600 13px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = `hsla(${si.hue}, 100%, 82%, ${si.life})`;
+      ctx.shadowColor = `hsla(${si.hue}, 100%, 65%, ${si.life * 0.8})`;
+      ctx.shadowBlur = 10;
+      ctx.fillText(si.text, si.x, si.y);
       ctx.restore();
     }
   }
@@ -601,8 +720,44 @@
       ctx.save();
       ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
-      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.fillStyle = isSelected ? `hsla(${bell.hue}, 100%, 86%, 0.95)` : `hsla(${bell.hue}, 80%, 76%, 0.72)`;
+      ctx.fillText(`${idx + 1} · ${bell.label} (${bell.freqLabel})`, bx, by + s * 1.9);
+
+      // Animated sound-level bars when bell is resonating
+      if (bell.ringGlow > 0.02) {
+        const barCount = 5;
+        const barW = 3;
+        const gap = 3;
+        const totalW = barCount * barW + (barCount - 1) * gap;
+        const startX = bx - totalW * 0.5;
+        const baseY = by + s * 2.35;
+        for (let b = 0; b < barCount; b++) {
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
+          const barH = 14 * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawSoundIndicators(dt) {
+    for (let i = soundIndicators.length - 1; i >= 0; i--) {
+      const si = soundIndicators[i];
+      si.y -= dt * 26;
+      si.life -= dt * 0.55;
+      if (si.life <= 0) {
+        soundIndicators.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.font = "600 13px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = `hsla(${si.hue}, 100%, 82%, ${si.life})`;
+      ctx.shadowColor = `hsla(${si.hue}, 100%, 65%, ${si.life * 0.8})`;
+      ctx.shadowBlur = 10;
+      ctx.fillText(si.text, si.x, si.y);
       ctx.restore();
     }
   }
@@ -646,8 +801,44 @@
       ctx.save();
       ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = isSelected ? "#dff6ff" : "rgba(180, 220, 250, 0.68)";
-      ctx.fillText(`${idx + 1} · ${bell.label}`, bx, by + s * 1.9);
+      ctx.fillStyle = isSelected ? `hsla(${bell.hue}, 100%, 86%, 0.95)` : `hsla(${bell.hue}, 80%, 76%, 0.72)`;
+      ctx.fillText(`${idx + 1} · ${bell.label} (${bell.freqLabel})`, bx, by + s * 1.9);
+
+      // Animated sound-level bars when bell is resonating
+      if (bell.ringGlow > 0.02) {
+        const barCount = 5;
+        const barW = 3;
+        const gap = 3;
+        const totalW = barCount * barW + (barCount - 1) * gap;
+        const startX = bx - totalW * 0.5;
+        const baseY = by + s * 2.35;
+        for (let b = 0; b < barCount; b++) {
+          const wave = 0.4 + 0.6 * Math.abs(Math.sin(t * 10 + b * 0.9 + idx));
+          const barH = 14 * bell.ringGlow * wave;
+          ctx.fillStyle = `hsla(${bell.hue}, 95%, 74%, ${bell.ringGlow * 0.9})`;
+          ctx.fillRect(startX + b * (barW + gap), baseY - barH, barW, barH);
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawSoundIndicators(dt) {
+    for (let i = soundIndicators.length - 1; i >= 0; i--) {
+      const si = soundIndicators[i];
+      si.y -= dt * 26;
+      si.life -= dt * 0.55;
+      if (si.life <= 0) {
+        soundIndicators.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.font = "600 13px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = `hsla(${si.hue}, 100%, 82%, ${si.life})`;
+      ctx.shadowColor = `hsla(${si.hue}, 100%, 65%, ${si.life * 0.8})`;
+      ctx.shadowBlur = 10;
+      ctx.fillText(si.text, si.x, si.y);
       ctx.restore();
     }
   }
@@ -775,6 +966,7 @@
     drawPlants(t);
     drawBells(t, dt);
     drawRipples(dt);
+    drawSoundIndicators(dt);
     drawPlayer(t);
     drawParticles(dt);
 
