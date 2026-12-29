@@ -468,6 +468,16 @@
     playBellSound(bell.freq);
 
     if (!isDemo) {
+      if (Math.abs(ballastOffset) > 0.35) {
+        soundIndicators.push({
+          x: bell.x * width,
+          y: bell.y * height - bell.size * 3.1,
+          text: "Balance Pressure First",
+          hue: 15,
+          life: 1.1,
+        });
+        return;
+      }
       const bellIdx = bells.indexOf(bell);
       const currentPhase = isExpanding ? "expansion" : "contraction";
       for (const g of gates) {
