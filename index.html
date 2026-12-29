@@ -11,8 +11,8 @@
 
   <div class="hud">
     <div class="title-block">
-      <h1>Nautilus Carillon</h1>
-      <p>Abyssal Chamber • Two Tuned Bells</p>
+      <h1 id="chamberTitle">Nautilus Carillon</h1>
+      <p id="chamberSubtitle">Chamber 1 • Two Tuned Bells</p>
     </div>
     <div class="gate-status" id="gateStatus">
       <span class="gate-label">Acoustic Gate:</span>
@@ -40,11 +40,22 @@
     </ul>
   </aside>
 
+  <div class="temp-gauge" aria-label="Abyssal temperature gauge">
+    <span class="temp-label">Depth Temp</span>
+    <div class="temp-bar-track">
+      <div class="temp-bar-fill" id="tempBarFill"></div>
+    </div>
+    <span class="temp-value" id="tempValue">2.4 °C</span>
+  </div>
+
   <div class="level-complete" id="levelComplete" hidden>
     <div class="level-card">
-      <h2>Level 1 Complete</h2>
-      <p>You harmonized the two tuned bells and passed through the underwater exit gate.</p>
-      <button id="replayBtn" type="button">Replay Level 1</button>
+      <h2 id="completeTitle">Level 1 Complete</h2>
+      <p id="completeText">You harmonized the two tuned bells and passed through the underwater exit gate.</p>
+      <div class="level-actions">
+        <button id="nextLevelBtn" type="button">Enter Chamber 2</button>
+        <button id="replayBtn" type="button">Replay</button>
+      </div>
     </div>
   </div>
 

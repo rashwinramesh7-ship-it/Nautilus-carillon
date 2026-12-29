@@ -8,7 +8,14 @@
   const step0El = document.getElementById("step0");
   const step1El = document.getElementById("step1");
   const gateBadgeEl = document.getElementById("gateBadge");
+  const gateStatusEl = document.getElementById("gateStatus");
+  const chamberSubtitleEl = document.getElementById("chamberSubtitle");
+  const tempBarFillEl = document.getElementById("tempBarFill");
+  const tempValueEl = document.getElementById("tempValue");
   const levelCompleteEl = document.getElementById("levelComplete");
+  const completeTitleEl = document.getElementById("completeTitle");
+  const completeTextEl = document.getElementById("completeText");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
   const replayBtn = document.getElementById("replayBtn");
 
   let width = 0;
@@ -108,55 +115,57 @@
     wobble: Math.random() * Math.PI * 2,
   }));
 
-  // Carillon structures (single-screen chamber arches)
-  const structures = [
-    {
-      x: 0.31,
-      y: 0.79,
-      w: 0.22,
-      h: 0.42,
-      archCount: 1,
-      tint: "#112844",
-    },
-    {
-      x: 0.69,
-      y: 0.79,
-      w: 0.22,
-      h: 0.42,
-      archCount: 1,
-      tint: "#143052",
-    },
-  ];
+  // Chamber configurations (Level 1: 2 bells, 1 gate; Level 2: 3 bells, 2 gates)
+  let currentLevel = 1;
+  let structures = [];
+  let bells = [];
+  let gates = [];
+  let baseTemp = 2.4;
 
-  // Two tuned bells suspended in the chamber
-  const bells = [
-    {
-      label: "C4",
-      freqLabel: "262 Hz",
-      x: 0.31,
-      y: 0.49,
-      size: 28,
-      freq: 261.63, // C4
-      hue: 190, // Cyan-blue
-      swing: 0,
-      swingVel: 0,
-      ringGlow: 0,
-      phase: 0.4,
-    },
-    {
-      label: "G4",
-      freqLabel: "392 Hz",
-      x: 0.69,
-      y: 0.49,
-      size: 28,
-      freq: 392.0, // G4
-      hue: 258, // Violet-blue
-      swing: 0,
-      swingVel: 0,
-      ringGlow: 0,
-      phase: 1.9,
-    },
-  ];
+  function loadLevel(level) {
+    currentLevel = level;
+    selectedBellIndex = 0;
+    levelCompleted = false;
+    levelCompleteEl.hidden = true;
+    player.x = 0.5;
+    player.y = 0.68;
+    player.vx = 0;
+    player.vy = 0;
+
+    if (level === 1) {
+      baseTemp = 2.4;
+      chamberSubtitleEl.textContent = "Chamber 1 • Two Tuned Bells";
+      structures = [
+        { x: 0.31, y: 0.79, w: 0.22, h: 0.42, archCount: 1, tint: "#112844" },
+        { x: 0.69, y: 0.79, w: 0.22, h: 0.42, archCount: 1, tint: "#143052" },
+      ];
+      bells = [
+        { label: "C4", freqLabel: "262 Hz", x: 0.31, y: 0.49, size: 28, freq: 261.63, hue: 190, swing: 0, swingVel: 0, ringGlow: 0, phase: 0.4 },
+        { label: "G4", freqLabel: "392 Hz", x: 0.69, y: 0.49, size: 28, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 1.9 },
+      ];
+      gates = [
+        { x: 0.5, y: 0.76, sequence: [0, 1], progress: 0, activated: false, anim: 0, label: "Exit Gate" },
+      ];
+    } else {
+      baseTemp = 1.1;
+      chamberSubtitleEl.textContent = "Chamber 2 • Three Tuned Bells";
+      structures = [
+        { x: 0.22, y: 0.79, w: 0.18, h: 0.4, archCount: 1, tint: "#112844" },
+        { x: 0.5, y: 0.76, w: 0.2, h: 0.44, archCount: 1, tint: "#143052" },
+        { x: 0.78, y: 0.79, w: 0.18, h: 0.4, archCount: 1, tint: "#0f243d" },
+      ];
+      bells = [
+        { label: "C4", freqLabel: "262 Hz", x: 0.22, y: 0.49, size: 26, freq: 261.63, hue: 190, swing: 0, swingVel: 0, ringGlow: 0, phase: 0.3 },
+        { label: "E4", freqLabel: "330 Hz", x: 0.5, y: 0.44, size: 27, freq: 329.63, hue: 155, swing: 0, swingVel: 0, ringGlow: 0, phase: 1.4 },
+        { label: "G4", freqLabel: "392 Hz", x: 0.78, y: 0.49, size: 26, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 2.5 },
+      ];
+      gates = [
+        { x: 0.36, y: 0.78, sequence: [0, 1], progress: 0, activated: false, anim: 0, label: "Gate A (C4→E4)" },
+        { x: 0.64, y: 0.78, sequence: [1, 2], progress: 0, activated: false, anim: 0, label: "Gate B (E4→G4)" },
+      ];
+    }
+    updateGateUI();
+  }
 
   const soundIndicators = [];
 
@@ -173,39 +182,30 @@
   const keys = new Set();
   let selectedBellIndex = 0;
 
-  // Two-bell sequence puzzle for the first acoustic gate
-  const targetSequence = [0, 1]; // C4 -> G4
-  let sequenceProgress = 0;
-  let gateActivated = false;
-  let gateActivationAnim = 0;
   let levelCompleted = false;
 
-  function resetLevel() {
-    sequenceProgress = 0;
-    gateActivated = false;
-    gateActivationAnim = 0;
-    levelCompleted = false;
-    player.x = 0.5;
-    player.y = 0.66;
-    player.vx = 0;
-    player.vy = 0;
-    levelCompleteEl.hidden = true;
-    updateGateUI();
-  }
-
-  replayBtn.addEventListener("click", resetLevel);
-
   function updateGateUI() {
-    step0El.classList.toggle("matched", sequenceProgress >= 1 || gateActivated);
-    step1El.classList.toggle("matched", sequenceProgress >= 2 || gateActivated);
-    if (gateActivated) {
-      gateBadgeEl.textContent = "Activated";
-      gateBadgeEl.classList.add("active");
+    const activeCount = gates.filter((g) => g.activated).length;
+    if (currentLevel === 1) {
+      const g = gates[0];
+      step0El.textContent = "1 · C4";
+      step1El.textContent = "2 · G4";
+      step0El.classList.toggle("matched", g.progress >= 1 || g.activated);
+      step1El.classList.toggle("matched", g.progress >= 2 || g.activated);
+      gateBadgeEl.textContent = g.activated ? "Activated" : "Sealed";
+      gateBadgeEl.classList.toggle("active", g.activated);
     } else {
-      gateBadgeEl.textContent = "Sealed";
-      gateBadgeEl.classList.remove("active");
+      step0El.textContent = "Gate A: 1→2";
+      step1El.textContent = "Gate B: 2→3";
+      step0El.classList.toggle("matched", gates[0].activated);
+      step1El.classList.toggle("matched", gates[1].activated);
+      gateBadgeEl.textContent = `${activeCount}/2 Open`;
+      gateBadgeEl.classList.toggle("active", activeCount === gates.length);
     }
   }
+
+  replayBtn.addEventListener("click", () => loadLevel(currentLevel));
+  nextLevelBtn.addEventListener("click", () => loadLevel(2));
 
   const ripples = [];
 
@@ -268,15 +268,18 @@
     });
     playBellSound(bell.freq);
 
-    if (!isDemo && !gateActivated) {
+    if (!isDemo) {
       const bellIdx = bells.indexOf(bell);
-      if (bellIdx === targetSequence[sequenceProgress]) {
-        sequenceProgress += 1;
-        if (sequenceProgress >= targetSequence.length) {
-          gateActivated = true;
+      for (const g of gates) {
+        if (g.activated) continue;
+        if (bellIdx === g.sequence[g.progress]) {
+          g.progress += 1;
+          if (g.progress >= g.sequence.length) {
+            g.activated = true;
+          }
+        } else {
+          g.progress = bellIdx === g.sequence[0] ? 1 : 0;
         }
-      } else {
-        sequenceProgress = bellIdx === targetSequence[0] ? 1 : 0;
       }
       updateGateUI();
     }
@@ -284,8 +287,8 @@
 
   chimeAllBtn.addEventListener("click", () => {
     if (audioEnabled) ensureAudio();
-    targetSequence.forEach((bellIdx, step) => {
-      setTimeout(() => triggerBell(bells[bellIdx], true), step * 520);
+    bells.forEach((b, step) => {
+      setTimeout(() => triggerBell(b, true), step * 480);
     });
   });
 
@@ -328,8 +331,10 @@
     keys.add(k);
     if (k === "1") {
       selectedBellIndex = 0;
-    } else if (k === "2") {
+    } else if (k === "2" && bells.length >= 2) {
       selectedBellIndex = 1;
+    } else if (k === "3" && bells.length >= 3) {
+      selectedBellIndex = 2;
     } else if (k === "tab") {
       selectedBellIndex = (selectedBellIndex + 1) % bells.length;
     } else if (k === " " || k === "enter" || k === "e") {
@@ -1003,83 +1008,103 @@
   }
 
   function drawAcousticGate(t, dt) {
-    if (gateActivated) {
-      gateActivationAnim = Math.min(1, gateActivationAnim + dt * 1.4);
-    }
+    const allOpen = gates.every((g) => g.activated);
 
-    const gx = width * 0.5;
-    const gy = height * 0.76;
-    const gw = Math.min(110, width * 0.11);
-    const gh = Math.min(150, height * 0.24);
+    for (const g of gates) {
+      if (g.activated) {
+        g.anim = Math.min(1, g.anim + dt * 1.4);
+      }
 
-    ctx.save();
-    // Outer stone archway
-    ctx.fillStyle = "#0e223b";
-    ctx.strokeStyle = gateActivated ? "rgba(120, 235, 255, 0.75)" : "rgba(95, 165, 225, 0.25)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(gx, gy - gh + gw * 0.5, gw * 0.5, Math.PI, 0, false);
-    ctx.lineTo(gx + gw * 0.5, gy);
-    ctx.lineTo(gx - gw * 0.5, gy);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+      const gx = width * g.x;
+      const gy = height * g.y;
+      const gw = Math.min(96, width * 0.1);
+      const gh = Math.min(135, height * 0.22);
 
-    // Inner portal glow when activated
-    if (gateActivationAnim > 0) {
-      const pulse = 0.85 + Math.sin(t * 3.2) * 0.15;
-      const portalGrad = ctx.createRadialGradient(
-        gx,
-        gy - gh * 0.45,
-        4,
-        gx,
-        gy - gh * 0.45,
-        gw * 0.75
-      );
-      portalGrad.addColorStop(0, `rgba(155, 245, 255, ${0.75 * gateActivationAnim * pulse})`);
-      portalGrad.addColorStop(0.6, `rgba(65, 185, 255, ${0.35 * gateActivationAnim})`);
-      portalGrad.addColorStop(1, "rgba(20, 90, 170, 0)");
-
-      ctx.globalCompositeOperation = "screen";
-      ctx.fillStyle = portalGrad;
+      ctx.save();
+      ctx.fillStyle = "#0e223b";
+      ctx.strokeStyle = g.activated ? "rgba(120, 235, 255, 0.75)" : "rgba(95, 165, 225, 0.25)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(gx, gy - gh * 0.45, gw * 0.75, 0, Math.PI * 2);
+      ctx.arc(gx, gy - gh + gw * 0.5, gw * 0.5, Math.PI, 0, false);
+      ctx.lineTo(gx + gw * 0.5, gy);
+      ctx.lineTo(gx - gw * 0.5, gy);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
 
-      if (!levelCompleted) {
-        ctx.globalCompositeOperation = "source-over";
-        ctx.font = "600 12px Segoe UI, system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "rgba(195, 245, 255, 0.9)";
-        ctx.fillText("Swim into exit gate", gx, gy - gh - 12);
-
-        const distToGate = Math.hypot(
-          player.x * width - gx,
-          player.y * height - (gy - gh * 0.45)
+      if (g.anim > 0) {
+        const pulse = 0.85 + Math.sin(t * 3.2) * 0.15;
+        const portalGrad = ctx.createRadialGradient(
+          gx,
+          gy - gh * 0.45,
+          4,
+          gx,
+          gy - gh * 0.45,
+          gw * 0.75
         );
-        if (distToGate < Math.min(48, gw * 0.55)) {
-          levelCompleted = true;
-          levelCompleteEl.hidden = false;
+        portalGrad.addColorStop(0, `rgba(155, 245, 255, ${0.75 * g.anim * pulse})`);
+        portalGrad.addColorStop(0.6, `rgba(65, 185, 255, ${0.35 * g.anim})`);
+        portalGrad.addColorStop(1, "rgba(20, 90, 170, 0)");
+
+        ctx.globalCompositeOperation = "screen";
+        ctx.fillStyle = portalGrad;
+        ctx.beginPath();
+        ctx.arc(gx, gy - gh * 0.45, gw * 0.75, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (!levelCompleted && allOpen) {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.font = "600 11px Segoe UI, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "rgba(195, 245, 255, 0.9)";
+          ctx.fillText("Swim into gate", gx, gy - gh - 10);
+
+          const distToGate = Math.hypot(
+            player.x * width - gx,
+            player.y * height - (gy - gh * 0.45)
+          );
+          if (distToGate < Math.min(46, gw * 0.55)) {
+            levelCompleted = true;
+            if (currentLevel === 1) {
+              completeTitleEl.textContent = "Level 1 Complete";
+              completeTextEl.textContent =
+                "You harmonized the two tuned bells and passed through the underwater exit gate.";
+              nextLevelBtn.hidden = false;
+            } else {
+              completeTitleEl.textContent = "Chamber 2 Complete";
+              completeTextEl.textContent =
+                "You unlocked both acoustic gates with the three-bell carillon.";
+              nextLevelBtn.hidden = true;
+            }
+            levelCompleteEl.hidden = false;
+          }
         }
       }
-    }
 
-    // Two sequence node sockets on the gate
-    for (let i = 0; i < 2; i++) {
-      const nx = gx + (i === 0 ? -18 : 18);
-      const ny = gy - gh + 18;
-      const lit = gateActivated || sequenceProgress > i;
-      const hue = bells[targetSequence[i]].hue;
-      ctx.fillStyle = lit ? `hsla(${hue}, 100%, 74%, 0.95)` : "rgba(40, 75, 110, 0.6)";
-      ctx.beginPath();
-      ctx.arc(nx, ny, 5, 0, Math.PI * 2);
-      ctx.fill();
+      // Two sequence node sockets on each gate
+      for (let i = 0; i < g.sequence.length; i++) {
+        const nx = gx + (i === 0 ? -16 : 16);
+        const ny = gy - gh + 18;
+        const lit = g.activated || g.progress > i;
+        const hue = bells[g.sequence[i]].hue;
+        ctx.fillStyle = lit ? `hsla(${hue}, 100%, 74%, 0.95)` : "rgba(40, 75, 110, 0.6)";
+        ctx.beginPath();
+        ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
+  }
 
-    ctx.restore();
+  function updateTemperatureGauge(t) {
+    const temp = baseTemp + Math.sin(t * 0.7) * 0.1;
+    tempValueEl.textContent = `${temp.toFixed(1)} °C`;
+    const pct = Math.max(12, Math.min(95, (temp / 5) * 100));
+    tempBarFillEl.style.width = `${pct}%`;
   }
 
   // --- Main Loop ---
+  loadLevel(1);
   let lastTime = performance.now();
   function frame(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -1087,6 +1112,7 @@
     const t = now / 1000;
 
     updatePlayer(dt);
+    updateTemperatureGauge(t);
 
     drawBackground(t);
     drawPointerLight();

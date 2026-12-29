@@ -239,3 +239,58 @@ button.active .dot {
   color: rgba(205, 234, 255, 0.88);
   margin-bottom: 18px;
 }
+
+.level-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.temp-gauge {
+  position: fixed;
+  right: 26px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, rgba(6, 22, 46, 0.68), rgba(4, 14, 30, 0.48));
+  border: 1px solid rgba(110, 195, 255, 0.24);
+  border-radius: 999px;
+  padding: 9px 15px;
+  backdrop-filter: blur(8px);
+  font-size: 0.78rem;
+  color: #cfe8ff;
+  pointer-events: none;
+}
+
+.temp-label {
+  color: rgba(188, 224, 255, 0.78);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.7rem;
+}
+
+.temp-bar-track {
+  width: 72px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(18, 45, 78, 0.7);
+  overflow: hidden;
+  border: 1px solid rgba(110, 195, 255, 0.2);
+}
+
+.temp-bar-fill {
+  height: 100%;
+  width: 48%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38b6ff, #80f0ff);
+  box-shadow: 0 0 8px rgba(80, 210, 255, 0.65);
+  transition: width 0.4s ease;
+}
+
+.temp-value {
+  font-weight: 600;
+  color: #9be7ff;
+  min-width: 44px;
+  text-align: right;
+}
