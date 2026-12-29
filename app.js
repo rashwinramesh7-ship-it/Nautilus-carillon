@@ -193,6 +193,34 @@
           label: "Gate B (E4→G4)",
         },
       ];
+    } else {
+      baseTemp = 1.8;
+      chamberSubtitleEl.textContent = "Chamber 3 • Harmonic Chord Puzzle";
+      structures = [
+        { x: 0.22, y: 0.79, w: 0.18, h: 0.4, archCount: 1, tint: "#112844" },
+        { x: 0.5, y: 0.76, w: 0.2, h: 0.44, archCount: 1, tint: "#143052" },
+        { x: 0.78, y: 0.79, w: 0.18, h: 0.4, archCount: 1, tint: "#0f243d" },
+      ];
+      bells = [
+        { label: "C4", freqLabel: "262 Hz", x: 0.22, y: 0.49, size: 26, freq: 261.63, hue: 190, swing: 0, swingVel: 0, ringGlow: 0, phase: 0.3 },
+        { label: "E4", freqLabel: "330 Hz", x: 0.5, y: 0.44, size: 27, freq: 329.63, hue: 155, swing: 0, swingVel: 0, ringGlow: 0, phase: 1.4 },
+        { label: "G4", freqLabel: "392 Hz", x: 0.78, y: 0.49, size: 26, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 2.5 },
+      ];
+      gates = [
+        {
+          x: 0.5,
+          y: 0.78,
+          isChord: true,
+          requiredPhase: "expansion",
+          chordLit: [false, false, false],
+          sequence: [0, 1, 2],
+          phases: ["expansion", "expansion", "expansion"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Harmonic Gate",
+        },
+      ];
     }
     updateGateUI();
   }
@@ -224,18 +252,27 @@
       step1El.classList.toggle("matched", g.progress >= 2 || g.activated);
       gateBadgeEl.textContent = g.activated ? "Activated" : "Sealed";
       gateBadgeEl.classList.toggle("active", g.activated);
-    } else {
+    } else if (currentLevel === 2) {
       step0El.textContent = "Gate A: 1→2 (Exp)";
       step1El.textContent = "Gate B: 2→3 (Con)";
       step0El.classList.toggle("matched", gates[0].activated);
       step1El.classList.toggle("matched", gates[1].activated);
       gateBadgeEl.textContent = `${activeCount}/2 Open`;
       gateBadgeEl.classList.toggle("active", activeCount === gates.length);
+    } else {
+      const g = gates[0];
+      const litCount = g.chordLit.filter(Boolean).length;
+      step0El.textContent = "Chord: C4+E4+G4";
+      step1El.textContent = "Phase: Expansion";
+      step0El.classList.toggle("matched", g.activated);
+      step1El.classList.toggle("matched", isExpanding || g.activated);
+      gateBadgeEl.textContent = g.activated ? "Harmonized" : `${litCount}/3 Resonating`;
+      gateBadgeEl.classList.toggle("active", g.activated);
     }
   }
 
   replayBtn.addEventListener("click", () => loadLevel(currentLevel));
-  nextLevelBtn.addEventListener("click", () => loadLevel(2));
+  nextLevelBtn.addEventListener("click", () => loadLevel(currentLevel + 1));
 
   const ripples = [];
 
@@ -303,6 +340,24 @@
       const currentPhase = isExpanding ? "expansion" : "contraction";
       for (const g of gates) {
         if (g.activated) continue;
+        if (g.isChord) {
+          if (currentPhase === g.requiredPhase) {
+            g.chordLit[bellIdx] = true;
+            if (g.chordLit.every(Boolean)) {
+              g.activated = true;
+            }
+          } else {
+            g.chordLit = [false, false, false];
+            soundIndicators.push({
+              x: bell.x * width,
+              y: bell.y * height - bell.size * 3.1,
+              text: "Chord requires Expansion",
+              hue: 38,
+              life: 1.1,
+            });
+          }
+          continue;
+        }
         const expectedBell = g.sequence[g.progress];
         const expectedPhase = g.phases[g.progress];
         if (bellIdx === expectedBell) {
@@ -1120,11 +1175,18 @@
               completeTitleEl.textContent = "Level 1 Complete";
               completeTextEl.textContent =
                 "You harmonized the two tuned bells and passed through the underwater exit gate.";
+              nextLevelBtn.textContent = "Enter Chamber 2";
               nextLevelBtn.hidden = false;
-            } else {
+            } else if (currentLevel === 2) {
               completeTitleEl.textContent = "Chamber 2 Complete";
               completeTextEl.textContent =
                 "You unlocked both acoustic gates with the three-bell carillon.";
+              nextLevelBtn.textContent = "Enter Chamber 3";
+              nextLevelBtn.hidden = false;
+            } else {
+              completeTitleEl.textContent = "Harmonic Chord Complete";
+              completeTextEl.textContent =
+                "You coordinated all three bells into a C Major chord during Expansion!";
               nextLevelBtn.hidden = true;
             }
             levelCompleteEl.hidden = false;
