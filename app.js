@@ -147,7 +147,16 @@
         { label: "G4", freqLabel: "392 Hz", x: 0.69, y: 0.49, size: 28, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 1.9 },
       ];
       gates = [
-        { x: 0.5, y: 0.76, sequence: [0, 1], progress: 0, activated: false, anim: 0, label: "Exit Gate" },
+        {
+          x: 0.5,
+          y: 0.76,
+          sequence: [0, 1],
+          phases: ["expansion", "contraction"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Exit Gate",
+        },
       ];
     } else {
       baseTemp = 1.1;
@@ -163,8 +172,26 @@
         { label: "G4", freqLabel: "392 Hz", x: 0.78, y: 0.49, size: 26, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 2.5 },
       ];
       gates = [
-        { x: 0.36, y: 0.78, sequence: [0, 1], progress: 0, activated: false, anim: 0, label: "Gate A (C4→E4)" },
-        { x: 0.64, y: 0.78, sequence: [1, 2], progress: 0, activated: false, anim: 0, label: "Gate B (E4→G4)" },
+        {
+          x: 0.36,
+          y: 0.78,
+          sequence: [0, 1],
+          phases: ["expansion", "expansion"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Gate A (C4→E4)",
+        },
+        {
+          x: 0.64,
+          y: 0.78,
+          sequence: [1, 2],
+          phases: ["contraction", "contraction"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Gate B (E4→G4)",
+        },
       ];
     }
     updateGateUI();
@@ -191,15 +218,15 @@
     const activeCount = gates.filter((g) => g.activated).length;
     if (currentLevel === 1) {
       const g = gates[0];
-      step0El.textContent = "1 · C4";
-      step1El.textContent = "2 · G4";
+      step0El.textContent = "1 · C4 (Exp)";
+      step1El.textContent = "2 · G4 (Con)";
       step0El.classList.toggle("matched", g.progress >= 1 || g.activated);
       step1El.classList.toggle("matched", g.progress >= 2 || g.activated);
       gateBadgeEl.textContent = g.activated ? "Activated" : "Sealed";
       gateBadgeEl.classList.toggle("active", g.activated);
     } else {
-      step0El.textContent = "Gate A: 1→2";
-      step1El.textContent = "Gate B: 2→3";
+      step0El.textContent = "Gate A: 1→2 (Exp)";
+      step1El.textContent = "Gate B: 2→3 (Con)";
       step0El.classList.toggle("matched", gates[0].activated);
       step1El.classList.toggle("matched", gates[1].activated);
       gateBadgeEl.textContent = `${activeCount}/2 Open`;
@@ -273,15 +300,29 @@
 
     if (!isDemo) {
       const bellIdx = bells.indexOf(bell);
+      const currentPhase = isExpanding ? "expansion" : "contraction";
       for (const g of gates) {
         if (g.activated) continue;
-        if (bellIdx === g.sequence[g.progress]) {
-          g.progress += 1;
-          if (g.progress >= g.sequence.length) {
-            g.activated = true;
+        const expectedBell = g.sequence[g.progress];
+        const expectedPhase = g.phases[g.progress];
+        if (bellIdx === expectedBell) {
+          if (currentPhase === expectedPhase) {
+            g.progress += 1;
+            if (g.progress >= g.sequence.length) {
+              g.activated = true;
+            }
+          } else {
+            soundIndicators.push({
+              x: bell.x * width,
+              y: bell.y * height - bell.size * 3.1,
+              text: `Wait for ${expectedPhase === "expansion" ? "Expansion" : "Contraction"}`,
+              hue: 38,
+              life: 1.1,
+            });
           }
         } else {
-          g.progress = bellIdx === g.sequence[0] ? 1 : 0;
+          const firstPhase = g.phases[0];
+          g.progress = bellIdx === g.sequence[0] && currentPhase === firstPhase ? 1 : 0;
         }
       }
       updateGateUI();
