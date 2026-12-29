@@ -400,6 +400,12 @@
         b.swing *= 0.2;
         b.swingVel = 0;
       });
+      for (const g of gates) {
+        if (g.isChord && g.chordLit.every(Boolean)) {
+          g.activated = true;
+        }
+      }
+      updateGateUI();
     }
   });
 
@@ -505,7 +511,17 @@
           if (currentPhase === g.requiredPhase) {
             g.chordLit[bellIdx] = true;
             if (g.chordLit.every(Boolean)) {
-              g.activated = true;
+              if (bellStabilized) {
+                g.activated = true;
+              } else {
+                soundIndicators.push({
+                  x: width * g.x,
+                  y: height * g.y - 110,
+                  text: "Stabilize Ballast to Open Gate",
+                  hue: 195,
+                  life: 1.4,
+                });
+              }
             }
           } else {
             g.chordLit = [false, false, false];
