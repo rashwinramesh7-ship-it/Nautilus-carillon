@@ -18,6 +18,9 @@
   const completeTextEl = document.getElementById("completeText");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const replayBtn = document.getElementById("replayBtn");
+  const pressureDownBtn = document.getElementById("pressureDownBtn");
+  const stabilizeBtn = document.getElementById("stabilizeBtn");
+  const pressureUpBtn = document.getElementById("pressureUpBtn");
 
   let width = 0;
   let height = 0;
@@ -124,6 +127,8 @@
   let baseTemp = 2.4;
   let thermalWave = 0; // -1 (contraction) to +1 (expansion)
   let isExpanding = true;
+  let ballastOffset = 0; // -0.8 to +0.8 player pressure adjustment
+  let bellStabilized = false;
 
   function loadLevel(level) {
     currentLevel = level;
@@ -379,6 +384,24 @@
 
   replayBtn.addEventListener("click", () => loadLevel(currentLevel));
   nextLevelBtn.addEventListener("click", () => loadLevel(currentLevel + 1));
+
+  pressureDownBtn.addEventListener("click", () => {
+    ballastOffset = Math.max(-0.8, ballastOffset - 0.2);
+  });
+  pressureUpBtn.addEventListener("click", () => {
+    ballastOffset = Math.min(0.8, ballastOffset + 0.2);
+  });
+  stabilizeBtn.addEventListener("click", () => {
+    bellStabilized = !bellStabilized;
+    stabilizeBtn.classList.toggle("active", bellStabilized);
+    if (bellStabilized) {
+      ballastOffset = 0;
+      bells.forEach((b) => {
+        b.swing *= 0.2;
+        b.swingVel = 0;
+      });
+    }
+  });
 
   const ripples = [];
 
@@ -730,9 +753,11 @@
     for (let idx = 0; idx < bells.length; idx++) {
       const bell = bells[idx];
       const isSelected = idx === selectedBellIndex;
-      // Gentle underwater current + spring physics
-      const ambient = Math.sin(t * 1.1 + bell.phase) * 0.035;
-      bell.swingVel += (-bell.swing * 8.5 - bell.swingVel * 2.2) * dt;
+      // Gentle underwater current + spring physics (dampened when stabilized)
+      const swayAmp = bellStabilized ? 0.006 : 0.035;
+      const ambient = Math.sin(t * 1.1 + bell.phase) * swayAmp;
+      const damping = bellStabilized ? 5.5 : 2.2;
+      bell.swingVel += (-bell.swing * 8.5 - bell.swingVel * damping) * dt;
       bell.swing += bell.swingVel * dt * 60;
       bell.ringGlow = Math.max(0, bell.ringGlow - dt * 0.55);
 
@@ -1355,8 +1380,9 @@
     const tankH = 110;
     const baseTankY = height * 0.56;
 
-    const leftOffset = thermalWave * 22;
-    const rightOffset = -thermalWave * 22;
+    const effectiveWave = Math.max(-1, Math.min(1, thermalWave + ballastOffset));
+    const leftOffset = effectiveWave * 22;
+    const rightOffset = -effectiveWave * 22;
 
     ctx.save();
     // Connecting pressure conduit along the floor
@@ -1390,10 +1416,10 @@
       );
     });
 
-    // Two moving platforms driven by the ballast cycle
+    // Two moving platforms driven by the ballast cycle + player pressure
     const platforms = [
-      { x: width * 0.3, y: height * 0.65 - thermalWave * 36, w: 96, h: 12 },
-      { x: width * 0.7, y: height * 0.65 + thermalWave * 36, w: 96, h: 12 },
+      { x: width * 0.3, y: height * 0.65 - effectiveWave * 36, w: 96, h: 12 },
+      { x: width * 0.7, y: height * 0.65 + effectiveWave * 36, w: 96, h: 12 },
     ];
 
     for (const plat of platforms) {
