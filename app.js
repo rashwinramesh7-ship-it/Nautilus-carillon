@@ -1,0 +1,655 @@
+(() => {
+  const canvas = document.getElementById("abyssCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const audioToggle = document.getElementById("audioToggle");
+  const audioLabel = document.getElementById("audioLabel");
+  const chimeAllBtn = document.getElementById("chimeAllBtn");
+
+  let width = 0;
+  let height = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const pointer = {
+    x: 0.5,
+    y: 0.45,
+    active: false,
+  };
+
+  // --- Web Audio API (optional underwater bell synthesis) ---
+  let audioCtx = null;
+  let audioEnabled = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
+  function playBellSound(freq) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    // Low-pass filter for muffled underwater resonance
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.Q.value = 1.8;
+    filter.connect(audioCtx.destination);
+
+    const partials = [
+      { ratio: 1, gain: 0.22, decay: 3.4 },
+      { ratio: 2.01, gain: 0.11, decay: 2.4 },
+      { ratio: 2.76, gain: 0.06, decay: 1.8 },
+      { ratio: 0.5, gain: 0.09, decay: 3.8 },
+    ];
+
+    partials.forEach((p) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq * p.ratio, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(p.gain, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+
+      osc.connect(gain);
+      gain.connect(filter);
+      osc.start(now);
+      osc.stop(now + p.decay + 0.05);
+    });
+  }
+
+  audioToggle.addEventListener("click", () => {
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) {
+      ensureAudio();
+      audioToggle.classList.add("active");
+      audioLabel.textContent = "Audio: On";
+    } else {
+      audioToggle.classList.remove("active");
+      audioLabel.textContent = "Audio: Off";
+    }
+  });
+
+  // --- Scene Data ---
+  const lightShafts = [
+    { x: 0.18, width: 0.13, angle: 0.12, speed: 0.25, alpha: 0.11 },
+    { x: 0.42, width: 0.18, angle: 0.08, speed: 0.18, alpha: 0.14 },
+    { x: 0.68, width: 0.14, angle: -0.06, speed: 0.22, alpha: 0.1 },
+    { x: 0.86, width: 0.11, angle: -0.1, speed: 0.3, alpha: 0.08 },
+  ];
+
+  const marineSnow = Array.from({ length: 130 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.7 + Math.random() * 2.1,
+    vy: 0.008 + Math.random() * 0.022,
+    vx: (Math.random() - 0.5) * 0.008,
+    phase: Math.random() * Math.PI * 2,
+    glow: Math.random() > 0.62,
+  }));
+
+  const bubbles = Array.from({ length: 34 }, () => ({
+    x: Math.random(),
+    y: 0.3 + Math.random() * 0.75,
+    r: 1.5 + Math.random() * 3.8,
+    vy: 0.03 + Math.random() * 0.05,
+    wobble: Math.random() * Math.PI * 2,
+  }));
+
+  // Carillon structures (ancient sunken arches & bell frames)
+  const structures = [
+    {
+      x: 0.23,
+      y: 0.78,
+      w: 0.19,
+      h: 0.36,
+      archCount: 1,
+      tint: "#112844",
+    },
+    {
+      x: 0.51,
+      y: 0.75,
+      w: 0.28,
+      h: 0.46,
+      archCount: 2,
+      tint: "#143052",
+    },
+    {
+      x: 0.79,
+      y: 0.8,
+      w: 0.17,
+      h: 0.32,
+      archCount: 1,
+      tint: "#0f243d",
+    },
+  ];
+
+  // Glowing bells suspended in the carillon arches
+  const bells = [
+    {
+      x: 0.23,
+      y: 0.54,
+      size: 24,
+      freq: 220, // A3
+      hue: 192,
+      swing: 0,
+      swingVel: 0,
+      ringGlow: 0,
+      phase: 0.3,
+    },
+    {
+      x: 0.445,
+      y: 0.44,
+      size: 29,
+      freq: 261.63, // C4
+      hue: 198,
+      swing: 0,
+      swingVel: 0,
+      ringGlow: 0,
+      phase: 1.1,
+    },
+    {
+      x: 0.575,
+      y: 0.44,
+      size: 27,
+      freq: 329.63, // E4
+      hue: 186,
+      swing: 0,
+      swingVel: 0,
+      ringGlow: 0,
+      phase: 2.0,
+    },
+    {
+      x: 0.51,
+      y: 0.58,
+      size: 20,
+      freq: 392.0, // G4
+      hue: 204,
+      swing: 0,
+      swingVel: 0,
+      ringGlow: 0,
+      phase: 2.7,
+    },
+    {
+      x: 0.79,
+      y: 0.58,
+      size: 23,
+      freq: 440.0, // A4
+      hue: 195,
+      swing: 0,
+      swingVel: 0,
+      ringGlow: 0,
+      phase: 3.6,
+    },
+  ];
+
+  const ripples = [];
+
+  // Ocean plants (kelp, glowing anemones, coral fans)
+  const kelpClusters = [
+    { x: 0.06, base: 0.9, count: 4, h: 0.28, glow: "#38d6ff" },
+    { x: 0.14, base: 0.88, count: 3, h: 0.2, glow: "#4be8d8" },
+    { x: 0.34, base: 0.87, count: 3, h: 0.22, glow: "#5cc8ff" },
+    { x: 0.67, base: 0.89, count: 4, h: 0.26, glow: "#44e0ff" },
+    { x: 0.91, base: 0.9, count: 5, h: 0.3, glow: "#52c4ff" },
+  ];
+
+  const anemones = [
+    { x: 0.11, y: 0.87, r: 16, hue: 188 },
+    { x: 0.29, y: 0.84, r: 13, hue: 198 },
+    { x: 0.41, y: 0.88, r: 15, hue: 176 },
+    { x: 0.62, y: 0.86, r: 14, hue: 194 },
+    { x: 0.85, y: 0.88, r: 17, hue: 184 },
+  ];
+
+  // Rocks (layered abyssal boulders)
+  const rocks = [
+    { x: 0.05, y: 0.92, rx: 0.11, ry: 0.08, color: "#09182b" },
+    { x: 0.19, y: 0.89, rx: 0.09, ry: 0.06, color: "#0c2038" },
+    { x: 0.37, y: 0.91, rx: 0.12, ry: 0.07, color: "#081728" },
+    { x: 0.56, y: 0.92, rx: 0.14, ry: 0.075, color: "#0a1c31" },
+    { x: 0.74, y: 0.9, rx: 0.1, ry: 0.065, color: "#0c2139" },
+    { x: 0.93, y: 0.93, rx: 0.12, ry: 0.085, color: "#071424" },
+  ];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener("resize", resize);
+  resize();
+
+  function triggerBell(bell) {
+    bell.swingVel += (Math.random() > 0.5 ? 1 : -1) * 0.14;
+    bell.ringGlow = 1;
+    ripples.push({
+      x: bell.x * width,
+      y: bell.y * height,
+      r: bell.size * 0.8,
+      maxR: bell.size * 6.5,
+      alpha: 0.75,
+      hue: bell.hue,
+    });
+    playBellSound(bell.freq);
+  }
+
+  chimeAllBtn.addEventListener("click", () => {
+    if (audioEnabled) ensureAudio();
+    bells.forEach((b, idx) => {
+      setTimeout(() => triggerBell(b), idx * 220);
+    });
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    pointer.x = e.clientX / width;
+    pointer.y = e.clientY / height;
+    pointer.active = true;
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    const px = e.clientX;
+    const py = e.clientY;
+    for (const bell of bells) {
+      const bx = bell.x * width;
+      const by = bell.y * height;
+      const dist = Math.hypot(px - bx, py - by);
+      if (dist <= bell.size * 1.9) {
+        triggerBell(bell);
+        break;
+      }
+    }
+  });
+
+  // --- Drawing Helpers ---
+  function drawBackground(t) {
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, "#061b36");
+    grad.addColorStop(0.38, "#041226");
+    grad.addColorStop(0.75, "#020a18");
+    grad.addColorStop(1, "#01050d");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Distant trench canyon walls (parallax)
+    const px = (pointer.x - 0.5) * 18;
+    ctx.fillStyle = "#030e1e";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(width * 0.22 + px * 0.4, 0);
+    ctx.lineTo(width * 0.14 + px * 0.4, height * 0.45);
+    ctx.lineTo(width * 0.08 + px * 0.4, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(width, 0);
+    ctx.lineTo(width * 0.78 + px * 0.4, 0);
+    ctx.lineTo(width * 0.87 + px * 0.4, height * 0.5);
+    ctx.lineTo(width * 0.92 + px * 0.4, height);
+    ctx.lineTo(width, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft blue volumetric light shafts
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (const s of lightShafts) {
+      const sway = Math.sin(t * s.speed + s.x * 10) * 0.025;
+      const topX = (s.x + sway) * width;
+      const topW = s.width * width;
+      const botX = topX + Math.sin(s.angle) * height * 0.45;
+      const botW = topW * 1.9;
+
+      const sGrad = ctx.createLinearGradient(topX, 0, botX, height * 0.88);
+      sGrad.addColorStop(0, `rgba(95, 195, 255, ${s.alpha})`);
+      sGrad.addColorStop(0.55, `rgba(55, 150, 235, ${s.alpha * 0.45})`);
+      sGrad.addColorStop(1, "rgba(20, 80, 160, 0)");
+
+      ctx.fillStyle = sGrad;
+      ctx.beginPath();
+      ctx.moveTo(topX - topW * 0.5, 0);
+      ctx.lineTo(topX + topW * 0.5, 0);
+      ctx.lineTo(botX + botW * 0.5, height * 0.9);
+      ctx.lineTo(botX - botW * 0.5, height * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPointerLight() {
+    const lx = pointer.x * width;
+    const ly = pointer.y * height;
+    const radius = Math.min(width, height) * 0.28;
+    const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, radius);
+    glow.addColorStop(0, "rgba(110, 215, 255, 0.14)");
+    glow.addColorStop(0.5, "rgba(55, 155, 235, 0.05)");
+    glow.addColorStop(1, "rgba(10, 40, 90, 0)");
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(lx, ly, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCarillonStructures() {
+    for (const st of structures) {
+      const cx = st.x * width;
+      const baseY = st.y * height;
+      const w = st.w * width;
+      const h = st.h * height;
+      const left = cx - w * 0.5;
+      const top = baseY - h;
+
+      ctx.save();
+      ctx.fillStyle = st.tint;
+      ctx.strokeStyle = "rgba(110, 195, 255, 0.18)";
+      ctx.lineWidth = 1.5;
+
+      // Pedestal
+      ctx.fillRect(left - 12, baseY - 16, w + 24, 24);
+      ctx.strokeRect(left - 12, baseY - 16, w + 24, 24);
+
+      // Pillars & Arches
+      const colW = Math.max(14, w * 0.11);
+      const archSpan = (w - colW * (st.archCount + 1)) / st.archCount;
+
+      for (let i = 0; i <= st.archCount; i++) {
+        const px = left + i * (archSpan + colW);
+        ctx.fillRect(px, top + 24, colW, h - 40);
+        ctx.strokeRect(px, top + 24, colW, h - 40);
+      }
+
+      // Upper lintel / gothic-nautilus crown
+      ctx.beginPath();
+      ctx.moveTo(left - 10, top + 26);
+      ctx.lineTo(cx, top - 16);
+      ctx.lineTo(left + w + 10, top + 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Archway curves
+      for (let i = 0; i < st.archCount; i++) {
+        const ax = left + colW + i * (archSpan + colW) + archSpan * 0.5;
+        const ay = top + 46;
+        ctx.beginPath();
+        ctx.arc(ax, ay, archSpan * 0.48, Math.PI, 0, false);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(80, 170, 235, 0.22)";
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawBells(t, dt) {
+    for (const bell of bells) {
+      // Gentle underwater current + spring physics
+      const ambient = Math.sin(t * 1.1 + bell.phase) * 0.035;
+      bell.swingVel += (-bell.swing * 8.5 - bell.swingVel * 2.2) * dt;
+      bell.swing += bell.swingVel * dt * 60;
+      bell.ringGlow = Math.max(0, bell.ringGlow - dt * 0.55);
+
+      const bx = bell.x * width;
+      const by = bell.y * height;
+      const s = bell.size;
+      const angle = bell.swing + ambient;
+
+      // Soft bioluminescent halo
+      const haloR = s * (2.6 + bell.ringGlow * 1.8);
+      const halo = ctx.createRadialGradient(bx, by, s * 0.2, bx, by, haloR);
+      const intensity = 0.28 + bell.ringGlow * 0.42;
+      halo.addColorStop(0, `hsla(${bell.hue}, 95%, 72%, ${intensity})`);
+      halo.addColorStop(0.55, `hsla(${bell.hue}, 90%, 55%, ${intensity * 0.35})`);
+      halo.addColorStop(1, `hsla(${bell.hue}, 90%, 40%, 0)`);
+
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(bx, by, haloR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Suspension chain
+      ctx.strokeStyle = "rgba(130, 200, 245, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by - s * 2.2);
+      ctx.lineTo(bx + Math.sin(angle) * s * 0.4, by - s * 0.7);
+      ctx.stroke();
+
+      // Bell body
+      ctx.save();
+      ctx.translate(bx, by - s * 0.7);
+      ctx.rotate(angle);
+
+      const bellGrad = ctx.createLinearGradient(-s, 0, s, s * 1.4);
+      bellGrad.addColorStop(0, `hsla(${bell.hue}, 75%, 78%, 0.95)`);
+      bellGrad.addColorStop(0.5, `hsla(${bell.hue}, 70%, 52%, 0.9)`);
+      bellGrad.addColorStop(1, `hsla(${bell.hue}, 65%, 28%, 0.95)`);
+
+      ctx.fillStyle = bellGrad;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.35, 0);
+      ctx.quadraticCurveTo(-s * 0.55, s * 0.75, -s * 0.85, s * 1.15);
+      ctx.lineTo(s * 0.85, s * 1.15);
+      ctx.quadraticCurveTo(s * 0.55, s * 0.75, s * 0.35, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = `hsla(${bell.hue}, 100%, 82%, 0.75)`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Glowing clapper
+      ctx.fillStyle = `hsla(${bell.hue}, 100%, 85%, ${0.7 + bell.ringGlow * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(0, s * 1.2, s * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawRipples(dt) {
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += dt * 110;
+      rp.alpha -= dt * 0.48;
+      if (rp.alpha <= 0 || rp.r >= rp.maxR) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = `hsla(${rp.hue}, 95%, 74%, ${rp.alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawPlants(t) {
+    // Kelp clusters
+    for (const cluster of kelpClusters) {
+      const baseX = cluster.x * width;
+      const baseY = cluster.base * height;
+      for (let i = 0; i < cluster.count; i++) {
+        const offset = (i - (cluster.count - 1) * 0.5) * 14;
+        const h = cluster.h * height * (0.75 + (i % 3) * 0.15);
+        const sway = Math.sin(t * 1.2 + cluster.x * 12 + i) * 18;
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(24, 98, 130, 0.75)";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(baseX + offset, baseY);
+        ctx.bezierCurveTo(
+          baseX + offset + sway * 0.4,
+          baseY - h * 0.35,
+          baseX + offset - sway * 0.5,
+          baseY - h * 0.7,
+          baseX + offset + sway,
+          baseY - h
+        );
+        ctx.stroke();
+
+        // Bioluminescent tip
+        ctx.fillStyle = cluster.glow;
+        ctx.shadowColor = cluster.glow;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(baseX + offset + sway, baseY - h, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Glowing sea anemones
+    for (const an of anemones) {
+      const ax = an.x * width;
+      const ay = an.y * height;
+      const tentacles = 9;
+      ctx.save();
+      for (let i = 0; i < tentacles; i++) {
+        const spread = ((i / (tentacles - 1)) - 0.5) * 1.4;
+        const sway = Math.sin(t * 1.8 + i + an.x * 10) * 5;
+        const tx = ax + spread * an.r * 1.8 + sway;
+        const ty = ay - an.r * (1.1 + Math.cos(spread) * 0.5);
+
+        ctx.strokeStyle = `hsla(${an.hue}, 85%, 65%, 0.7)`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(ax + spread * an.r, ay - an.r * 0.7, tx, ty);
+        ctx.stroke();
+
+        ctx.fillStyle = `hsla(${an.hue}, 100%, 78%, 0.9)`;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawRocksAndFloor() {
+    // Trench floor
+    const floorGrad = ctx.createLinearGradient(0, height * 0.82, 0, height);
+    floorGrad.addColorStop(0, "#051224");
+    floorGrad.addColorStop(1, "#020710");
+    ctx.fillStyle = floorGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, height * 0.88);
+    ctx.quadraticCurveTo(width * 0.25, height * 0.84, width * 0.5, height * 0.87);
+    ctx.quadraticCurveTo(width * 0.75, height * 0.9, width, height * 0.86);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Abyssal rocks
+    for (const r of rocks) {
+      const rx = r.x * width;
+      const ry = r.y * height;
+      const rw = r.rx * width;
+      const rh = r.ry * height;
+
+      ctx.save();
+      ctx.fillStyle = r.color;
+      ctx.strokeStyle = "rgba(95, 175, 235, 0.14)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, rw, rh, 0, Math.PI, Math.PI * 2);
+      ctx.lineTo(rx + rw, ry + rh * 0.4);
+      ctx.lineTo(rx - rw, ry + rh * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawParticles(dt) {
+    // Marine snow & bioluminescent plankton
+    for (const p of marineSnow) {
+      p.y += p.vy * dt;
+      p.x += (p.vx + Math.sin(p.phase + p.y * 8) * 0.004) * dt;
+      if (p.y > 1.02) {
+        p.y = -0.02;
+        p.x = Math.random();
+      }
+      if (p.x < 0) p.x = 1;
+      if (p.x > 1) p.x = 0;
+
+      const px = p.x * width;
+      const py = p.y * height;
+      ctx.fillStyle = p.glow
+        ? "rgba(115, 220, 255, 0.65)"
+        : "rgba(180, 220, 255, 0.25)";
+      ctx.beginPath();
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rising bubbles
+    for (const b of bubbles) {
+      b.y -= b.vy * dt;
+      b.wobble += dt * 2.5;
+      if (b.y < -0.05) {
+        b.y = 0.96 + Math.random() * 0.08;
+        b.x = Math.random();
+      }
+      const bx = b.x * width + Math.sin(b.wobble) * 6;
+      const by = b.y * height;
+
+      ctx.strokeStyle = "rgba(155, 225, 255, 0.42)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // --- Main Loop ---
+  let lastTime = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    const t = now / 1000;
+
+    drawBackground(t);
+    drawPointerLight();
+    drawCarillonStructures();
+    drawRocksAndFloor();
+    drawPlants(t);
+    drawBells(t, dt);
+    drawRipples(dt);
+    drawParticles(dt);
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
