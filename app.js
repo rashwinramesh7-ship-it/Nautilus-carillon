@@ -12,6 +12,7 @@
   const chamberSubtitleEl = document.getElementById("chamberSubtitle");
   const tempBarFillEl = document.getElementById("tempBarFill");
   const tempValueEl = document.getElementById("tempValue");
+  const tempPhaseEl = document.getElementById("tempPhase");
   const levelCompleteEl = document.getElementById("levelComplete");
   const completeTitleEl = document.getElementById("completeTitle");
   const completeTextEl = document.getElementById("completeText");
@@ -1097,10 +1098,18 @@
   }
 
   function updateTemperatureGauge(t) {
-    const temp = baseTemp + Math.sin(t * 0.7) * 0.1;
+    // Gradual 24-second ambient cycle between Expansion (warmer) and Contraction (cooler)
+    const cycleAngle = t * ((Math.PI * 2) / 24);
+    const wave = Math.sin(cycleAngle);
+    const isExpanding = Math.cos(cycleAngle) >= 0;
+
+    const temp = baseTemp + wave * 0.9;
     tempValueEl.textContent = `${temp.toFixed(1)} °C`;
-    const pct = Math.max(12, Math.min(95, (temp / 5) * 100));
+    const pct = Math.max(10, Math.min(95, (temp / 4.5) * 100));
     tempBarFillEl.style.width = `${pct}%`;
+
+    tempPhaseEl.textContent = isExpanding ? "Expansion" : "Contraction";
+    tempPhaseEl.classList.toggle("contraction", !isExpanding);
   }
 
   // --- Main Loop ---

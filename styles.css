@@ -294,3 +294,21 @@ button.active .dot {
   min-width: 44px;
   text-align: right;
 }
+
+.temp-phase {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(56, 182, 255, 0.22);
+  border: 1px solid rgba(110, 215, 255, 0.4);
+  color: #a8ecff;
+}
+
+.temp-phase.contraction {
+  background: rgba(98, 120, 255, 0.22);
+  border-color: rgba(145, 165, 255, 0.45);
+  color: #c5d2ff;
+}
