@@ -265,7 +265,7 @@
           label: "Harmonic Gate",
         },
       ];
-    } else {
+    } else if (currentLevel === 4) {
       baseTemp = 0.8;
       chamberSubtitleEl.textContent = "Chamber 4 • Four Tuned Bells";
       structures = [
@@ -311,6 +311,36 @@
           activated: false,
           anim: 0,
           label: "Main Abyssal Gate",
+        },
+      ];
+    } else {
+      baseTemp = 0.4;
+      chamberSubtitleEl.textContent = "Final Trench • Five Tuned Bells";
+      structures = [
+        { x: 0.14, y: 0.79, w: 0.13, h: 0.36, archCount: 1, tint: "#112844" },
+        { x: 0.32, y: 0.77, w: 0.13, h: 0.41, archCount: 1, tint: "#143052" },
+        { x: 0.5, y: 0.75, w: 0.15, h: 0.45, archCount: 1, tint: "#16355c" },
+        { x: 0.68, y: 0.77, w: 0.13, h: 0.41, archCount: 1, tint: "#143052" },
+        { x: 0.86, y: 0.79, w: 0.13, h: 0.36, archCount: 1, tint: "#0f243d" },
+      ];
+      bells = [
+        { label: "C4", freqLabel: "262 Hz", x: 0.14, y: 0.49, size: 22, freq: 261.63, hue: 190, swing: 0, swingVel: 0, ringGlow: 0, phase: 0.2 },
+        { label: "D4", freqLabel: "294 Hz", x: 0.32, y: 0.45, size: 23, freq: 293.66, hue: 205, swing: 0, swingVel: 0, ringGlow: 0, phase: 0.9 },
+        { label: "E4", freqLabel: "330 Hz", x: 0.5, y: 0.41, size: 24, freq: 329.63, hue: 155, swing: 0, swingVel: 0, ringGlow: 0, phase: 1.6 },
+        { label: "G4", freqLabel: "392 Hz", x: 0.68, y: 0.45, size: 23, freq: 392.0, hue: 258, swing: 0, swingVel: 0, ringGlow: 0, phase: 2.3 },
+        { label: "B4", freqLabel: "494 Hz", x: 0.86, y: 0.49, size: 22, freq: 493.88, hue: 295, swing: 0, swingVel: 0, ringGlow: 0, phase: 3.0 },
+      ];
+      gates = [
+        {
+          x: 0.5,
+          y: 0.78,
+          isMassive: true,
+          sequence: [0, 1, 2, 3, 4],
+          phases: ["expansion", "expansion", "expansion", "contraction", "contraction"],
+          progress: 0,
+          activated: false,
+          anim: 0,
+          label: "Massive Ancient Gate",
         },
       ];
     }
@@ -366,7 +396,7 @@
       step1El.classList.toggle("matched", isExpanding || g.activated);
       gateBadgeEl.textContent = g.activated ? "Harmonized" : `${litCount}/3 Resonating`;
       gateBadgeEl.classList.toggle("active", g.activated);
-    } else {
+    } else if (currentLevel === 4) {
       const subGates = gates.filter((g) => !g.isMainGate);
       const subOpen = subGates.filter((g) => g.activated).length;
       const mainGate = gates.find((g) => g.isMainGate);
@@ -379,6 +409,14 @@
       step1El.classList.toggle("matched", gates[1].activated);
       gateBadgeEl.textContent = mainGate && mainGate.activated ? "Main Gate Open" : `${subOpen}/2 Sub-Gates`;
       gateBadgeEl.classList.toggle("active", Boolean(mainGate && mainGate.activated));
+    } else {
+      const g = gates[0];
+      step0El.textContent = "1→2→3 (Exp)";
+      step1El.textContent = "4→5 (Con)";
+      step0El.classList.toggle("matched", g.progress >= 3 || g.activated);
+      step1El.classList.toggle("matched", g.activated);
+      gateBadgeEl.textContent = g.activated ? "Ancient Gate Open" : `${g.progress}/5`;
+      gateBadgeEl.classList.toggle("active", g.activated);
     }
   }
 
@@ -614,6 +652,8 @@
       selectedBellIndex = 2;
     } else if (k === "4" && bells.length >= 4) {
       selectedBellIndex = 3;
+    } else if (k === "5" && bells.length >= 5) {
+      selectedBellIndex = 4;
     } else if (k === "tab") {
       selectedBellIndex = (selectedBellIndex + 1) % bells.length;
     } else if (k === " " || k === "enter" || k === "e") {
@@ -1468,10 +1508,16 @@
                 "You coordinated all three bells into a C Major chord during Expansion!";
               nextLevelBtn.textContent = "Enter Chamber 4";
               nextLevelBtn.hidden = false;
-            } else {
-              completeTitleEl.textContent = "Abyssal Sanctuary Complete";
+            } else if (currentLevel === 4) {
+              completeTitleEl.textContent = "Chamber 4 Complete";
               completeTextEl.textContent =
-                "You mastered all four tuned bells and unlocked the deepest abyssal gate.";
+                "You mastered the four-bell carillon and ballast machinery.";
+              nextLevelBtn.textContent = "Enter Final Trench";
+              nextLevelBtn.hidden = false;
+            } else {
+              completeTitleEl.textContent = "Nautilus Carillon Complete";
+              completeTextEl.textContent =
+                "You harmonized all five tuned bells and unlocked the Massive Ancient Acoustic Gate!";
               nextLevelBtn.hidden = true;
             }
             levelCompleteEl.hidden = false;
@@ -1517,7 +1563,7 @@
   }
 
   function drawBallastAndPlatforms(t) {
-    if (currentLevel !== 4) return;
+    if (currentLevel < 4) return;
 
     // Connected ballast tanks on left & right, driven by thermalWave
     const leftX = width * 0.07;
