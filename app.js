@@ -5,6 +5,9 @@
   const audioToggle = document.getElementById("audioToggle");
   const audioLabel = document.getElementById("audioLabel");
   const chimeAllBtn = document.getElementById("chimeAllBtn");
+  const step0El = document.getElementById("step0");
+  const step1El = document.getElementById("step1");
+  const gateBadgeEl = document.getElementById("gateBadge");
 
   let width = 0;
   let height = 0;
@@ -168,6 +171,24 @@
   const keys = new Set();
   let selectedBellIndex = 0;
 
+  // Two-bell sequence puzzle for the first acoustic gate
+  const targetSequence = [0, 1]; // C4 -> G4
+  let sequenceProgress = 0;
+  let gateActivated = false;
+  let gateActivationAnim = 0;
+
+  function updateGateUI() {
+    step0El.classList.toggle("matched", sequenceProgress >= 1 || gateActivated);
+    step1El.classList.toggle("matched", sequenceProgress >= 2 || gateActivated);
+    if (gateActivated) {
+      gateBadgeEl.textContent = "Activated";
+      gateBadgeEl.classList.add("active");
+    } else {
+      gateBadgeEl.textContent = "Sealed";
+      gateBadgeEl.classList.remove("active");
+    }
+  }
+
   const ripples = [];
 
   // Ocean plants (kelp, glowing anemones, coral fans)
@@ -209,7 +230,7 @@
   window.addEventListener("resize", resize);
   resize();
 
-  function triggerBell(bell) {
+  function triggerBell(bell, isDemo = false) {
     bell.swingVel += (Math.random() > 0.5 ? 1 : -1) * 0.14;
     bell.ringGlow = 1;
     ripples.push({
@@ -228,12 +249,25 @@
       life: 1,
     });
     playBellSound(bell.freq);
+
+    if (!isDemo && !gateActivated) {
+      const bellIdx = bells.indexOf(bell);
+      if (bellIdx === targetSequence[sequenceProgress]) {
+        sequenceProgress += 1;
+        if (sequenceProgress >= targetSequence.length) {
+          gateActivated = true;
+        }
+      } else {
+        sequenceProgress = bellIdx === targetSequence[0] ? 1 : 0;
+      }
+      updateGateUI();
+    }
   }
 
   chimeAllBtn.addEventListener("click", () => {
     if (audioEnabled) ensureAudio();
-    bells.forEach((b, idx) => {
-      setTimeout(() => triggerBell(b), idx * 220);
+    targetSequence.forEach((bellIdx, step) => {
+      setTimeout(() => triggerBell(bells[bellIdx], true), step * 520);
     });
   });
 
@@ -950,6 +984,66 @@
     ctx.restore();
   }
 
+  function drawAcousticGate(t, dt) {
+    if (gateActivated) {
+      gateActivationAnim = Math.min(1, gateActivationAnim + dt * 1.4);
+    }
+
+    const gx = width * 0.5;
+    const gy = height * 0.76;
+    const gw = Math.min(110, width * 0.11);
+    const gh = Math.min(150, height * 0.24);
+
+    ctx.save();
+    // Outer stone archway
+    ctx.fillStyle = "#0e223b";
+    ctx.strokeStyle = gateActivated ? "rgba(120, 235, 255, 0.75)" : "rgba(95, 165, 225, 0.25)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(gx, gy - gh + gw * 0.5, gw * 0.5, Math.PI, 0, false);
+    ctx.lineTo(gx + gw * 0.5, gy);
+    ctx.lineTo(gx - gw * 0.5, gy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner portal glow when activated
+    if (gateActivationAnim > 0) {
+      const pulse = 0.85 + Math.sin(t * 3.2) * 0.15;
+      const portalGrad = ctx.createRadialGradient(
+        gx,
+        gy - gh * 0.45,
+        4,
+        gx,
+        gy - gh * 0.45,
+        gw * 0.75
+      );
+      portalGrad.addColorStop(0, `rgba(155, 245, 255, ${0.75 * gateActivationAnim * pulse})`);
+      portalGrad.addColorStop(0.6, `rgba(65, 185, 255, ${0.35 * gateActivationAnim})`);
+      portalGrad.addColorStop(1, "rgba(20, 90, 170, 0)");
+
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = portalGrad;
+      ctx.beginPath();
+      ctx.arc(gx, gy - gh * 0.45, gw * 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Two sequence node sockets on the gate
+    for (let i = 0; i < 2; i++) {
+      const nx = gx + (i === 0 ? -18 : 18);
+      const ny = gy - gh + 18;
+      const lit = gateActivated || sequenceProgress > i;
+      const hue = bells[targetSequence[i]].hue;
+      ctx.fillStyle = lit ? `hsla(${hue}, 100%, 74%, 0.95)` : "rgba(40, 75, 110, 0.6)";
+      ctx.beginPath();
+      ctx.arc(nx, ny, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
   // --- Main Loop ---
   let lastTime = performance.now();
   function frame(now) {
@@ -962,6 +1056,7 @@
     drawBackground(t);
     drawPointerLight();
     drawCarillonStructures();
+    drawAcousticGate(t, dt);
     drawRocksAndFloor();
     drawPlants(t);
     drawBells(t, dt);
