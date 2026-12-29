@@ -13,6 +13,7 @@
   const tempBarFillEl = document.getElementById("tempBarFill");
   const tempValueEl = document.getElementById("tempValue");
   const tempPhaseEl = document.getElementById("tempPhase");
+  const pressureBadgeEl = document.getElementById("pressureBadge");
   const levelCompleteEl = document.getElementById("levelComplete");
   const completeTitleEl = document.getElementById("completeTitle");
   const completeTextEl = document.getElementById("completeText");
@@ -128,6 +129,7 @@
   let thermalWave = 0; // -1 (contraction) to +1 (expansion)
   let isExpanding = true;
   let ballastOffset = 0; // -0.8 to +0.8 player pressure adjustment
+  let netPressure = 0; // Combined thermal + ballast pressure
   let bellStabilized = false;
 
   function loadLevel(level) {
@@ -542,7 +544,7 @@
     }
 
     if (!isDemo) {
-      if (Math.abs(ballastOffset) > 0.35) {
+      if (Math.abs(netPressure) > 0.35) {
         soundIndicators.push({
           x: bell.x * width,
           y: bell.y * height - bell.size * 3.1,
@@ -1571,6 +1573,12 @@
 
     tempPhaseEl.textContent = isExpanding ? "Expansion" : "Contraction";
     tempPhaseEl.classList.toggle("contraction", !isExpanding);
+
+    // Combine thermal cycle with player ballast offset for net pressure
+    netPressure = thermalWave * 0.45 + ballastOffset;
+    const isBalanced = Math.abs(netPressure) <= 0.35;
+    pressureBadgeEl.textContent = isBalanced ? "Balanced" : "Unbalanced";
+    pressureBadgeEl.classList.toggle("contraction", !isBalanced);
   }
 
   function drawBallastAndPlatforms(t) {
