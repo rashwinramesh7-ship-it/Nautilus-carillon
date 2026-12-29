@@ -404,6 +404,9 @@
   });
 
   const ripples = [];
+  const crushingZones = [
+    { x: 0.2, width: 0.14, speed: 0.045, dir: 1 },
+  ];
 
   // Ocean plants (kelp, glowing anemones, coral fans)
   const kelpClusters = [
@@ -1206,6 +1209,41 @@
 
     player.x = Math.max(0.08, Math.min(0.92, player.x + player.vx * dt));
     player.y = Math.max(0.16, Math.min(0.84, player.y + player.vy * dt));
+
+    // Crushing depth gradients push player out of unsafe paths
+    for (const cz of crushingZones) {
+      cz.x += cz.speed * cz.dir * dt;
+      if (cz.x > 0.88) cz.dir = -1;
+      if (cz.x < 0.12) cz.dir = 1;
+
+      const halfW = cz.width * 0.5;
+      if (Math.abs(player.x - cz.x) < halfW) {
+        const pushDir = player.x < cz.x ? -1 : 1;
+        player.x = cz.x + pushDir * halfW;
+        player.vx = pushDir * 0.18;
+      }
+    }
+  }
+
+  function drawCrushingGradients(t) {
+    for (const cz of crushingZones) {
+      const cx = cz.x * width;
+      const zw = cz.width * width;
+      const grad = ctx.createLinearGradient(cx - zw * 0.5, 0, cx + zw * 0.5, 0);
+      grad.addColorStop(0, "rgba(10, 14, 38, 0)");
+      grad.addColorStop(0.5, "rgba(48, 18, 68, 0.55)");
+      grad.addColorStop(1, "rgba(10, 14, 38, 0)");
+
+      ctx.save();
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - zw * 0.5, 0, zw, height * 0.88);
+
+      ctx.font = "600 10px Segoe UI, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = `rgba(215, 145, 255, ${0.45 + Math.sin(t * 3) * 0.2})`;
+      ctx.fillText("CRUSHING DEPTH", cx, height * 0.22);
+      ctx.restore();
+    }
   }
 
   function drawPlayer(t) {
@@ -1452,6 +1490,7 @@
     drawPlants(t);
     drawBells(t, dt);
     drawRipples(dt);
+    drawCrushingGradients(t);
     drawSoundIndicators(dt);
     drawPlayer(t);
     drawParticles(dt);
