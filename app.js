@@ -103,92 +103,65 @@
     wobble: Math.random() * Math.PI * 2,
   }));
 
-  // Carillon structures (ancient sunken arches & bell frames)
+  // Carillon structures (single-screen chamber arches)
   const structures = [
     {
-      x: 0.23,
-      y: 0.78,
-      w: 0.19,
-      h: 0.36,
+      x: 0.31,
+      y: 0.79,
+      w: 0.22,
+      h: 0.42,
       archCount: 1,
       tint: "#112844",
     },
     {
-      x: 0.51,
-      y: 0.75,
-      w: 0.28,
-      h: 0.46,
-      archCount: 2,
-      tint: "#143052",
-    },
-    {
-      x: 0.79,
-      y: 0.8,
-      w: 0.17,
-      h: 0.32,
+      x: 0.69,
+      y: 0.79,
+      w: 0.22,
+      h: 0.42,
       archCount: 1,
-      tint: "#0f243d",
+      tint: "#143052",
     },
   ];
 
-  // Glowing bells suspended in the carillon arches
+  // Two tuned bells suspended in the chamber
   const bells = [
     {
-      x: 0.23,
-      y: 0.54,
-      size: 24,
-      freq: 220, // A3
-      hue: 192,
-      swing: 0,
-      swingVel: 0,
-      ringGlow: 0,
-      phase: 0.3,
-    },
-    {
-      x: 0.445,
-      y: 0.44,
-      size: 29,
+      label: "C4",
+      x: 0.31,
+      y: 0.49,
+      size: 28,
       freq: 261.63, // C4
-      hue: 198,
+      hue: 194,
       swing: 0,
       swingVel: 0,
       ringGlow: 0,
-      phase: 1.1,
+      phase: 0.4,
     },
     {
-      x: 0.575,
-      y: 0.44,
-      size: 27,
-      freq: 329.63, // E4
+      label: "G4",
+      x: 0.69,
+      y: 0.49,
+      size: 28,
+      freq: 392.0, // G4
       hue: 186,
       swing: 0,
       swingVel: 0,
       ringGlow: 0,
-      phase: 2.0,
-    },
-    {
-      x: 0.51,
-      y: 0.58,
-      size: 20,
-      freq: 392.0, // G4
-      hue: 204,
-      swing: 0,
-      swingVel: 0,
-      ringGlow: 0,
-      phase: 2.7,
-    },
-    {
-      x: 0.79,
-      y: 0.58,
-      size: 23,
-      freq: 440.0, // A4
-      hue: 195,
-      swing: 0,
-      swingVel: 0,
-      ringGlow: 0,
-      phase: 3.6,
+      phase: 1.9,
     },
   ];
+
+  // Player state inside the underwater chamber
+  const player = {
+    x: 0.5,
+    y: 0.66,
+    vx: 0,
+    vy: 0,
+    r: 14,
+    facing: 1,
+  };
+
+  const keys = new Set();
 
   const ripples = [];
 
@@ -270,6 +243,38 @@
         break;
       }
     }
+  });
+
+  function ringNearestBell() {
+    const px = player.x * width;
+    const py = player.y * height;
+    let nearest = null;
+    let bestDist = Infinity;
+    for (const bell of bells) {
+      const d = Math.hypot(px - bell.x * width, py - bell.y * height);
+      if (d < bestDist) {
+        bestDist = d;
+        nearest = bell;
+      }
+    }
+    if (nearest && bestDist < Math.min(width, height) * 0.22) {
+      triggerBell(nearest);
+    }
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) {
+      e.preventDefault();
+    }
+    keys.add(k);
+    if (k === " " || k === "e") {
+      ringNearestBell();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keys.delete(e.key.toLowerCase());
   });
 
   // --- Drawing Helpers ---
@@ -632,12 +637,80 @@
     }
   }
 
+  function updatePlayer(dt) {
+    let ax = 0;
+    let ay = 0;
+    if (keys.has("a") || keys.has("arrowleft")) ax -= 1;
+    if (keys.has("d") || keys.has("arrowright")) ax += 1;
+    if (keys.has("w") || keys.has("arrowup")) ay -= 1;
+    if (keys.has("s") || keys.has("arrowdown")) ay += 1;
+
+    if (ax !== 0 && ay !== 0) {
+      const inv = 1 / Math.SQRT2;
+      ax *= inv;
+      ay *= inv;
+    }
+
+    const accel = 0.65;
+    player.vx += ax * accel * dt;
+    player.vy += ay * accel * dt;
+
+    const damping = Math.exp(-4.2 * dt);
+    player.vx *= damping;
+    player.vy *= damping;
+
+    if (Math.abs(ax) > 0.01) player.facing = ax > 0 ? 1 : -1;
+
+    player.x = Math.max(0.08, Math.min(0.92, player.x + player.vx * dt));
+    player.y = Math.max(0.16, Math.min(0.84, player.y + player.vy * dt));
+  }
+
+  function drawPlayer(t) {
+    const px = player.x * width;
+    const py = player.y * height + Math.sin(t * 2.4) * 3;
+
+    // Soft headlamp / aura
+    const aura = ctx.createRadialGradient(px, py, 2, px, py, 70);
+    aura.addColorStop(0, "rgba(130, 230, 255, 0.28)");
+    aura.addColorStop(1, "rgba(40, 130, 210, 0)");
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(px, py, 70, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Diver / bathysphere silhouette
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(player.facing, 1);
+
+    ctx.fillStyle = "#163b5c";
+    ctx.strokeStyle = "#8ce0ff";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing visor
+    ctx.fillStyle = "#8ff0ff";
+    ctx.beginPath();
+    ctx.ellipse(player.r * 0.36, -1, 5, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   // --- Main Loop ---
   let lastTime = performance.now();
   function frame(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
     const t = now / 1000;
+
+    updatePlayer(dt);
 
     drawBackground(t);
     drawPointerLight();
@@ -646,6 +719,7 @@
     drawPlants(t);
     drawBells(t, dt);
     drawRipples(dt);
+    drawPlayer(t);
     drawParticles(dt);
 
     requestAnimationFrame(frame);

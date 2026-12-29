@@ -12,16 +12,25 @@
   <div class="hud">
     <div class="title-block">
       <h1>Nautilus Carillon</h1>
-      <p>Click any glowing bell to chime • Move cursor to guide the abyssal light</p>
+      <p>Abyssal Chamber • Two Tuned Bells</p>
     </div>
     <div class="controls">
       <button id="audioToggle" type="button" aria-label="Toggle underwater audio">
         <span class="dot"></span>
         <span id="audioLabel">Audio: Off</span>
       </button>
-      <button id="chimeAllBtn" type="button">Resonate All</button>
+      <button id="chimeAllBtn" type="button">Resonate Both</button>
     </div>
   </div>
+
+  <aside class="instruction-panel" aria-label="Controls and instructions">
+    <h2>Chamber Controls</h2>
+    <ul>
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> — Swim</li>
+      <li><kbd>Space</kbd> / <kbd>E</kbd> — Ring nearby bell</li>
+      <li><kbd>Click</kbd> — Ring a bell directly</li>
+    </ul>
+  </aside>
 
   <script src="app.js"></script>
 </body>
