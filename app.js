@@ -404,6 +404,7 @@
   });
 
   const ripples = [];
+  const acousticPulses = [];
   const crushingZones = [
     { x: 0.2, width: 0.14, speed: 0.045, dir: 1 },
   ];
@@ -466,6 +467,24 @@
       life: 1,
     });
     playBellSound(bell.freq);
+
+    // Send sympathetic acoustic pulse to linked bells
+    for (let i = 0; i < bells.length - 1; i++) {
+      const a = bells[i];
+      const b = bells[i + 1];
+      if (a === bell || b === bell) {
+        const target = a === bell ? b : a;
+        acousticPulses.push({
+          fromX: bell.x,
+          fromY: bell.y,
+          toX: target.x,
+          toY: target.y,
+          target,
+          progress: 0,
+          hue: bell.hue,
+        });
+      }
+    }
 
     if (!isDemo) {
       if (Math.abs(ballastOffset) > 0.35) {
@@ -758,6 +777,60 @@
       ctx.shadowColor = `hsla(${si.hue}, 100%, 65%, ${si.life * 0.8})`;
       ctx.shadowBlur = 10;
       ctx.fillText(si.text, si.x, si.y);
+      ctx.restore();
+    }
+  }
+
+  function drawBellLinks(t, dt) {
+    // Draw glowing acoustic conduits between adjacent bells
+    for (let i = 0; i < bells.length - 1; i++) {
+      const a = bells[i];
+      const b = bells[i + 1];
+      const ax = a.x * width;
+      const ay = a.y * height;
+      const bx = b.x * width;
+      const by = b.y * height;
+
+      ctx.save();
+      ctx.strokeStyle = `rgba(105, 210, 255, ${0.22 + Math.sin(t * 2 + i) * 0.08})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo((ax + bx) * 0.5, Math.min(ay, by) - 28, bx, by);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Update & draw traveling acoustic pulses
+    for (let i = acousticPulses.length - 1; i >= 0; i--) {
+      const p = acousticPulses[i];
+      p.progress += dt * 1.8;
+      if (p.progress >= 1) {
+        p.target.swingVel += 0.06;
+        p.target.ringGlow = Math.max(p.target.ringGlow, 0.55);
+        acousticPulses.splice(i, 1);
+        continue;
+      }
+      const u = p.progress;
+      const inv = 1 - u;
+      const fx = p.fromX * width;
+      const fy = p.fromY * height;
+      const tx = p.toX * width;
+      const ty = p.toY * height;
+      const cx = (fx + tx) * 0.5;
+      const cy = Math.min(fy, ty) - 28;
+
+      const px = inv * inv * fx + 2 * inv * u * cx + u * u * tx;
+      const py = inv * inv * fy + 2 * inv * u * cy + u * u * ty;
+
+      ctx.save();
+      ctx.fillStyle = `hsla(${p.hue}, 100%, 80%, 0.95)`;
+      ctx.shadowColor = `hsla(${p.hue}, 100%, 70%, 0.9)`;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
@@ -1498,6 +1571,7 @@
     drawAcousticGate(t, dt);
     drawRocksAndFloor();
     drawPlants(t);
+    drawBellLinks(t, dt);
     drawBells(t, dt);
     drawRipples(dt);
     drawCrushingGradients(t);
